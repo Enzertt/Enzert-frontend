@@ -1,5 +1,39 @@
+"use client";
+
 import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { registerUser } from "@/lib/api";
+
 export default function Signup() {
+  const router = useRouter();
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const data = await registerUser(username, email, password);
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      router.push("/");
+    } catch (registrationError) {
+      setError(
+        registrationError instanceof Error
+          ? registrationError.message
+          : "Registration failed",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4 py-12 flex-col"
@@ -29,22 +63,31 @@ export default function Signup() {
 
         {/* Form */}
 
-        <form className="w-full flex flex-col gap-4 mt-2">
+        <form
+          className="w-full flex flex-col gap-4 mt-2"
+          onSubmit={handleSubmit}
+        >
           {/* name */}
           <div className="flex flex-col gap-1">
             <label className="text-sm text-gray-300">Full Name</label>
             <input
               type="text"
               placeholder="Enter your full name"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
           </div>
           {/* Email */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-300">Email or Username</label>
+            <label className="text-sm text-gray-300">Email</label>
             <input
               type="email"
               placeholder="Enter your email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
           </div>
@@ -55,6 +98,10 @@ export default function Signup() {
             <input
               type="password"
               placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              minLength={6}
+              required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
           </div>
@@ -69,12 +116,14 @@ export default function Signup() {
             </button>
           </div>
 
-          {/* Login utton */}
+          {error && <p className="text-sm text-red-400">{error}</p>}
+
           <button
             type="submit"
+            disabled={isLoading}
             className="w-full py-3 rounded-lg bg-gradient-to-r from-[#46291B] to-[#5A3B29] text-white font-medium hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
           >
-            Create Account
+            {isLoading ? "Creating account..." : "Create Account"}
           </button>
         </form>
 

@@ -1,5 +1,36 @@
+"use client";
+
 import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { loginUser } from "@/lib/api";
+
 export default function Login() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const data = await loginUser(email, password);
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      router.push("/");
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error ? loginError.message : "Login failed",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
   return (
     <div
       className="min-h-screen flex items-center justify-center px-4 py-12 flex-col"
@@ -26,13 +57,19 @@ export default function Login() {
         </p>
 
         {/* Form */}
-        <form className="w-full flex flex-col gap-4 mt-2">
+        <form
+          className="w-full flex flex-col gap-4 mt-2"
+          onSubmit={handleSubmit}
+        >
           {/* Email */}
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-gray-300">Email or Username</label>
+            <label className="text-sm text-gray-300">Email</label>
             <input
               type="email"
               placeholder="Enter your email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
           </div>
@@ -43,6 +80,9 @@ export default function Login() {
             <input
               type="password"
               placeholder="Enter your password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
           </div>
@@ -58,11 +98,14 @@ export default function Login() {
           </div>
 
           {/* Login utton */}
+          {error && <p className="text-sm text-red-400">{error}</p>}
+
           <button
             type="submit"
+            disabled={isLoading}
             className="w-full py-3 rounded-lg bg-gradient-to-r from-[#46291B] to-[#5A3B29] text-white font-medium hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
           >
-            Login
+            {isLoading ? "Logging in..." : "Login"}
           </button>
         </form>
 

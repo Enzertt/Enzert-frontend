@@ -1,365 +1,275 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { recordAlbumPlay } from "@/lib/api";
+import { Track } from "@/types/album";
+import {
+  ChevronDown,
+  FileAudio,
+  ListMusic,
+  Pause,
+  Play,
+  Radio,
+  Repeat,
+  Search,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 
-type Track = {
-  title: string;
-  duration: string;
-  audioUrl: string;
-};
-
-type Album = {
+type PlayerAlbum = {
+  _id: string;
   title: string;
   artist: string;
   coverImage: string;
-  description: string;
   tracks: Track[];
 };
 
-export default function AlbumPlayer({ album }: { album: Album }) {
+export default function AlbumPlayer({ album }: { album: PlayerAlbum }) {
   const audioRef = useRef<HTMLAudioElement>(null);
-
+  const hasRecordedPlay = useRef(false);
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isShuffleOn, setIsShuffleOn] = useState(false);
+  const [isRepeatOn, setIsRepeatOn] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
 
   const currentTrack = album.tracks[currentTrackIndex];
 
-  const playTrack = (index: number) => {
-    setCurrentTrackIndex(index);
-    setIsPlaying(true);
-  };
+  function recordPlay() {
+    if (hasRecordedPlay.current) return;
+    hasRecordedPlay.current = true;
+    void recordAlbumPlay(album._id);
+  }
 
-  const togglePlay = () => {
+  function togglePlay() {
     if (!audioRef.current) return;
-
     if (isPlaying) {
       audioRef.current.pause();
       setIsPlaying(false);
-    } else {
-      audioRef.current.play();
-      setIsPlaying(true);
+      return;
     }
-  };
+    void audioRef.current.play();
+    setIsPlaying(true);
+    recordPlay();
+  }
 
-  const nextTrack = () => {
+  function nextTrack() {
+    if (isShuffleOn && album.tracks.length > 1) {
+      let nextIndex = currentTrackIndex;
+      while (nextIndex === currentTrackIndex) {
+        nextIndex = Math.floor(Math.random() * album.tracks.length);
+      }
+      setCurrentTrackIndex(nextIndex);
+      setIsPlaying(true);
+      return;
+    }
+
     if (currentTrackIndex < album.tracks.length - 1) {
-      setCurrentTrackIndex((p) => p + 1);
+      setCurrentTrackIndex((index) => index + 1);
+      setIsPlaying(true);
+    } else if (isRepeatOn) {
+      setCurrentTrackIndex(0);
       setIsPlaying(true);
     }
-  };
+  }
 
-  const previousTrack = () => {
+  function previousTrack() {
     if (currentTrackIndex > 0) {
-      setCurrentTrackIndex((p) => p - 1);
+      setCurrentTrackIndex((index) => index - 1);
       setIsPlaying(true);
     }
-  };
-  const PlaySmallIcon = () => (
-    <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  );
+  }
+
   useEffect(() => {
     if (!audioRef.current) return;
-
     audioRef.current.load();
-    audioRef.current.volume = volume;
+    if (isPlaying) void audioRef.current.play();
+  }, [currentTrackIndex, isPlaying]);
 
-    if (isPlaying) {
-      audioRef.current.play();
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume;
+  }, [volume]);
+
+  function handleEnded() {
+    if (isRepeatOn && currentTrackIndex === album.tracks.length - 1) {
+      setCurrentTrackIndex(0);
+      setIsPlaying(true);
+      return;
     }
-  }, [currentTrackIndex]);
+    nextTrack();
+  }
 
-  const handleTimeUpdate = () => {
-    if (!audioRef.current) return;
-    setCurrentTime(audioRef.current.currentTime);
-  };
-
-  const handleLoadedMetadata = () => {
-    if (!audioRef.current) return;
-    setDuration(audioRef.current.duration);
-  };
-
-  const handleEnded = () => {
-    if (currentTrackIndex < album.tracks.length - 1) {
-      setCurrentTrackIndex((p) => p + 1);
-    } else {
-      setIsPlaying(false);
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!audioRef.current) return;
-    const v = Number(e.target.value);
-    audioRef.current.currentTime = v;
-    setCurrentTime(v);
-  };
-
-  const formatTime = (t: number) => {
-    if (!t) return "0:00";
-    const m = Math.floor(t / 60);
-    const s = Math.floor(t % 60);
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
-
-  const iconClass = "w-5 h-5 fill-current";
-
-  const IconPlay = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M8 5v14l11-7z" />
-    </svg>
-  );
-
-  const IconPause = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-    </svg>
-  );
-
-  const IconNext = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M6 18l8.5-6L6 6v12zm9-12h2v12h-2z" />
-    </svg>
-  );
-
-  const IconPrev = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M18 6l-8.5 6L18 18V6zM6 6h2v12H6z" />
-    </svg>
-  );
-
-  const IconShuffle = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M16 3h5v5h-2V6h-3V3zM3 6h5l11 12h-5L3 6zm0 12h5l2-2h3l-3 3H3v-3z" />
-    </svg>
-  );
-
-  const IconRepeat = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M7 7h11V4l4 4-4 4V9H9a3 3 0 000 6h1v2H9a5 5 0 110-10zm10 10H6v3l-4-4 4-4v3h11a3 3 0 000-6h-1V4h1a5 5 0 110 10z" />
-    </svg>
-  );
-
-  const IconVolume = () => (
-    <svg className={iconClass} viewBox="0 0 24 24">
-      <path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z" />
-    </svg>
-  );
+  function formatTime(time: number) {
+    if (!time) return "0:00";
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60);
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  }
 
   if (!album.tracks?.length) {
     return (
-      <main className="min-h-screen bg-[#110D0C] text-white flex items-center justify-center px-6">
-        <p className="text-gray-400">No tracks available for this album.</p>
+      <main className="flex min-h-screen items-center justify-center bg-[#21130d] px-6 text-[#f3e5c8]">
+        <p>No tracks available for this album.</p>
       </main>
     );
   }
 
+  const progress = duration ? (currentTime / duration) * 100 : 0;
+
   return (
-    <main className="min-h-screen bg-[#110D0C] text-white pb-40">
-      {/* AUDIO */}
+    <main className="min-h-screen bg-[linear-gradient(155deg,#32251f_0%,#572c18_48%,#21130d_100%)] pb-24 text-[#f3e5c8]">
       <audio
         ref={audioRef}
-        onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleLoadedMetadata}
+        onTimeUpdate={(event) =>
+          setCurrentTime(event.currentTarget.currentTime)
+        }
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onEnded={handleEnded}
       >
-        <source src={currentTrack?.audioUrl} type="audio/mpeg" />
+        <source src={currentTrack.audioUrl} type="audio/mpeg" />
       </audio>
 
-      {/* TOP */}
-      <div className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid md:grid-cols-[300px_1fr] gap-10">
-          <img src={album.coverImage} className="rounded-xl shadow-xl" />
+      <header className="flex items-center justify-between px-5 py-5 text-[#f5e9d1]">
+        <Link
+          href="/"
+          aria-label="Back to home"
+          className="text-[#d9bca6] transition hover:text-[#f5e9d1]"
+        >
+          <ChevronDown size={24} strokeWidth={1.8} />
+        </Link>
+        <h1 className="font-serif text-2xl font-semibold">Now Playing</h1>
+        <Link
+          href={`/archive/${album._id}`}
+          aria-label="Open album dossier"
+          className="text-[#d9bca6] transition hover:text-[#f5e9d1]"
+        >
+          <FileAudio size={21} strokeWidth={1.8} />
+        </Link>
+      </header>
 
-          <div>
-            <h1 className="text-5xl font-bold mb-2">{album.title}</h1>
-            <p className="text-2xl text-gray-400 mb-4">{album.artist}</p>
-            <p className="text-[#D4C3BC]">{album.description}</p>
+      <div className="mx-auto flex w-full max-w-md flex-col items-center px-5 pt-10">
+        <div className="flex h-48 w-48 items-center justify-center border-[10px] border-[#17110e] bg-black shadow-2xl sm:h-56 sm:w-56">
+          <img
+            src={album.coverImage}
+            alt={album.title}
+            className="h-full w-full object-cover opacity-90"
+          />
+        </div>
 
-            <button
-              onClick={togglePlay}
-              className="mt-8 bg-[#A04100] px-8 py-4 rounded-full hover:scale-105 transition"
-            >
-              {isPlaying ? "Pause" : "Play"}
-            </button>
+        <h2 className="mt-8 text-center font-serif text-3xl font-semibold sm:text-4xl">
+          {currentTrack.title}
+        </h2>
+        <p className="mt-1 font-serif text-lg italic text-[#d9bca6]">
+          {album.artist}
+        </p>
+
+        <Link
+          href={`/archive/${album._id}`}
+          className="mt-7 inline-flex items-center gap-2 rounded-full border border-[#9a5630] bg-[#3d1d10]/80 px-7 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#f3e5c8] transition hover:bg-[#6a351d]"
+        >
+          <Radio size={15} /> View full dossier
+        </Link>
+
+        <div className="mt-8 w-full">
+          <input
+            aria-label="Seek through track"
+            type="range"
+            min="0"
+            max={duration || 0}
+            value={currentTime}
+            onChange={(event) => {
+              const nextTime = Number(event.target.value);
+              setCurrentTime(nextTime);
+              if (audioRef.current) audioRef.current.currentTime = nextTime;
+            }}
+            className="h-1 w-full accent-[#f5e9d1]"
+            style={{
+              background: `linear-gradient(to right,#f5e9d1 ${progress}%,#79513b ${progress}%)`,
+            }}
+          />
+          <div className="mt-1 flex justify-between text-xs text-[#c9a993]">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
           </div>
         </div>
 
-        {/* TRACKS */}
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold mb-6">Tracks</h2>
-
-          <div className="space-y-2">
-            {album.tracks.map((track, index) => {
-              const active = index === currentTrackIndex;
-
-              return (
-                <div
-                  key={index}
-                  onClick={() => playTrack(index)}
-                  className={`group flex justify-between items-center px-4 py-3 rounded-lg cursor-pointer transition
-        ${
-          active
-            ? "bg-[#A04100]/20 border border-[#A04100] shadow-[0_0_20px_rgba(160,65,0,0.3)]"
-            : "bg-[#1a1a1a]/30 hover:bg-white/10"
-        }`}
-                >
-                  {/* LEFT SIDE */}
-                  <div className="flex items-center gap-3">
-                    {/* ICON AREA */}
-                    <div className="w-6 flex justify-center">
-                      {/* ACTIVE + PLAYING → animated bars */}
-                      {active && isPlaying ? (
-                        <div className="flex gap-[2px] items-end h-4">
-                          <span className="w-[2px] h-2 bg-[#A04100] animate-bounce"></span>
-                          <span className="w-[2px] h-4 bg-[#A04100] animate-bounce [animation-delay:150ms]"></span>
-                          <span className="w-[2px] h-3 bg-[#A04100] animate-bounce [animation-delay:300ms]"></span>
-                        </div>
-                      ) : (
-                        <>
-                          {/* DEFAULT → number */}
-                          <span className="text-sm text-gray-400 group-hover:hidden">
-                            {index + 1}
-                          </span>
-
-                          {/* HOVER → play button */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              playTrack(index);
-                            }}
-                            className="hidden group-hover:flex items-center justify-center text-white"
-                          >
-                            <PlaySmallIcon />
-                          </button>
-                        </>
-                      )}
-                    </div>
-
-                    {/* TITLE */}
-                    <span
-                      className={`${active ? "text-white" : "text-gray-300"}`}
-                    >
-                      {track.title}
-                    </span>
-                  </div>
-
-                  {/* DURATION */}
-                  <span className="text-gray-400 text-sm">
-                    {track.duration}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+        <div className="mt-8 flex w-full items-center justify-between text-2xl text-[#f5e9d1]">
+          <button
+            type="button"
+            onClick={() => setIsShuffleOn((value) => !value)}
+            aria-label="Toggle shuffle"
+            className={isShuffleOn ? "text-[#efb99c]" : "text-[#c6a690]"}
+          >
+            <Shuffle size={20} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
+            onClick={previousTrack}
+            aria-label="Previous track"
+          >
+            <SkipBack size={26} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isPlaying ? "Pause" : "Play"}
+            className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f8edcf] text-[#24140d] shadow-lg transition hover:scale-105"
+          >
+            {isPlaying ? (
+              <Pause size={27} fill="currentColor" />
+            ) : (
+              <Play size={27} fill="currentColor" />
+            )}
+          </button>
+          <button type="button" onClick={nextTrack} aria-label="Next track">
+            <SkipForward size={26} strokeWidth={1.8} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsRepeatOn((value) => !value)}
+            aria-label="Toggle repeat"
+            className={isRepeatOn ? "text-[#efb99c]" : "text-[#c6a690]"}
+          >
+            <Repeat size={20} strokeWidth={1.8} />
+          </button>
         </div>
-      </div>
 
-      {/* PLAYER */}
-      <div className="fixed bottom-0 left-0 right-0 bg-[#121212] border-t border-white/10 px-4 py-3">
-        <div className="max-w-6xl mx-auto grid grid-cols-3 items-center">
-          {/* LEFT */}
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-12 h-12 bg-white/10 rounded-md" />
-
-            <div className="min-w-0">
-              <p className="text-sm font-medium truncate">
-                {currentTrack?.title}
-              </p>
-              <p className="text-xs text-gray-400 truncate">{album.artist}</p>
-            </div>
-          </div>
-
-          {/* CENTER */}
-          <div className="flex flex-col items-center gap-2">
-            <div className="flex items-center gap-5">
-              <button className="text-gray-400 hover:text-white transition">
-                <IconShuffle />
-              </button>
-
-              <button onClick={previousTrack}>
-                <IconPrev />
-              </button>
-
-              <button
-                onClick={togglePlay}
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-white text-black hover:scale-105 transition"
-              >
-                {isPlaying ? <IconPause /> : <IconPlay />}
-              </button>
-
-              <button onClick={nextTrack}>
-                <IconNext />
-              </button>
-
-              <button className="text-gray-400 hover:text-white transition">
-                <IconRepeat />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 w-[400px]">
-              <span className="text-[11px] text-gray-400">
-                {formatTime(currentTime)}
-              </span>
-
-              <div
-                className="relative w-full h-1 bg-white/20 rounded-full cursor-pointer group"
-                onClick={(e) => {
-                  if (!audioRef.current || !duration) return;
-
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const percent = (e.clientX - rect.left) / rect.width;
-                  const newTime = percent * duration;
-
-                  audioRef.current.currentTime = newTime;
-                  setCurrentTime(newTime);
-                }}
-              >
-                {/* filled progress */}
-                <div
-                  className="absolute left-0 top-0 h-1 bg-white rounded-full transition-all duration-150"
-                  style={{
-                    width: `${(currentTime / duration) * 100 || 0}%`,
-                  }}
-                />
-
-                {/* thumb */}
-                <div
-                  className="absolute top-1/2 -translate-y-1/2 h-3 w-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition"
-                  style={{
-                    left: `${(currentTime / duration) * 100 || 0}%`,
-                  }}
-                />
-              </div>
-              <span className="text-[11px] text-gray-400">
-                {formatTime(duration)}
-              </span>
-            </div>
-          </div>
-
-          {/* RIGHT */}
-          <div className="flex justify-end items-center gap-3">
-            <IconVolume />
-
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.01"
-              value={volume}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setVolume(v);
-                if (audioRef.current) audioRef.current.volume = v;
-              }}
-              className="w-24 accent-white"
-            />
-          </div>
+        <div className="mt-10 flex w-full items-center gap-3 text-[#d9bca6]">
+          {volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          <input
+            aria-label="Volume"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={volume}
+            onChange={(event) => setVolume(Number(event.target.value))}
+            className="h-1 flex-1 accent-[#f5e9d1]"
+          />
+          <span className="sr-only">Volume control</span>
         </div>
       </div>
+
+      <nav className="fixed bottom-0 left-0 right-0 z-20 grid grid-cols-3 border-t border-[#ad7759]/20 bg-[#171311]/95 py-3 text-center text-[10px] uppercase tracking-[0.12em] text-[#c9a993] backdrop-blur md:hidden">
+        <Link href="/archive">
+          <ListMusic size={18} className="mx-auto" />
+          <span className="mt-1 block">Library</span>
+        </Link>
+        <span className="text-[#f3e5c8]">
+          <Radio size={18} className="mx-auto" />
+          <span className="mt-1 block">Playing</span>
+        </span>
+        <Link href="/#archive">
+          <Search size={18} className="mx-auto" />
+          <span className="mt-1 block">Search</span>
+        </Link>
+      </nav>
     </main>
   );
 }

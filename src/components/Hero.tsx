@@ -1,8 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import Link from "next/link";
 
 export default function Hero() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setIsAuthenticated(Boolean(localStorage.getItem("token")));
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
   return (
     <section className="relative h-screen overflow-hidden bg-[#110D0C]">
       {/* Overlay */}
@@ -59,12 +71,14 @@ export default function Hero() {
         </p>
 
         <div className="mt-8 flex gap-4">
-          <Link
-            href="/signup"
-            className="px-6 py-3 bg-[#46291B] text-[#110D0C] rounded-full font-medium hover:scale-105 transition"
-          >
-            Get Started
-          </Link>
+          {!isAuthenticated && (
+            <Link
+              href="/signup"
+              className="px-6 py-3 bg-[#46291B] text-[#110D0C] rounded-full font-medium hover:scale-105 transition"
+            >
+              Get Started
+            </Link>
+          )}
 
           <Link
             href="/explore"
