@@ -259,36 +259,11 @@ export default function ContributeArchive() {
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">Tracks</p>
                   <div className="mt-3 space-y-3">
                     {tracks.map((track, index) => (
-                      <div key={track.id} className="border border-[#d7b5a0]/25 bg-[#120e0c] p-3">
-                        <input
-                          value={track.title}
-                          onChange={(event) =>
-                            setTracks((current) =>
-                              current.map((item) =>
-                                item.id === track.id ? { ...item, title: event.target.value } : item,
-                              ),
-                            )
-                          }
-                          placeholder={`Track ${index + 1} title`}
-                          className="w-full bg-transparent text-sm normal-case tracking-normal text-[#ead4c8] outline-none placeholder:text-[#72594d]"
-                        />
-                        <div className="mt-3 flex items-center justify-between gap-3">
-                          <label className="cursor-pointer text-sm normal-case tracking-normal text-[#c9a993]">
-                            <input
-                              type="file"
-                              accept="audio/*"
-                              onChange={(event) => {
-                                const nextFile = event.target.files?.[0] ?? null;
-                                setTracks((current) =>
-                                  current.map((item) =>
-                                    item.id === track.id ? { ...item, file: nextFile } : item,
-                                  ),
-                                );
-                              }}
-                              className="sr-only"
-                            />
-                            {track.file ? track.file.name : "Add music"}
-                          </label>
+                      <div key={track.id} className="border border-[#d7b5a0]/20 bg-[#171311] p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#c9a993]">
+                            Track {index + 1}
+                          </p>
                           {tracks.length > 1 && (
                             <button
                               type="button"
@@ -299,6 +274,43 @@ export default function ContributeArchive() {
                             </button>
                           )}
                         </div>
+                        <label className="mt-4 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
+                          Title
+                          <input
+                            value={track.title}
+                            onChange={(event) =>
+                              setTracks((current) =>
+                                current.map((item) =>
+                                  item.id === track.id ? { ...item, title: event.target.value } : item,
+                                ),
+                              )
+                            }
+                            placeholder="Track title"
+                            className="mt-2 w-full border border-[#d7b5a0]/25 bg-[#120e0c] px-4 py-3 text-sm normal-case tracking-normal text-[#ead4c8] outline-none placeholder:text-[#72594d]"
+                          />
+                        </label>
+                        <label className="mt-4 block cursor-pointer text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
+                          Audio
+                          <input
+                            type="file"
+                            accept="audio/*"
+                            onChange={(event) => {
+                              const nextFile = event.target.files?.[0] ?? null;
+                              setTracks((current) =>
+                                current.map((item) =>
+                                  item.id === track.id ? { ...item, file: nextFile } : item,
+                                ),
+                              );
+                            }}
+                            className="sr-only"
+                          />
+                          <span className="mt-2 flex items-center justify-between border border-[#d7b5a0]/25 bg-[#120e0c] px-4 py-3 text-sm normal-case tracking-normal text-[#ead4c8]">
+                            <span className={track.file ? "" : "text-[#72594d]"}>
+                              {track.file ? track.file.name : "Choose an audio file"}
+                            </span>
+                            <span className="text-xs uppercase tracking-[0.12em] text-[#c98f72]">Browse</span>
+                          </span>
+                        </label>
                       </div>
                     ))}
                   </div>
