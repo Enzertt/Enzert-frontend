@@ -1,4 +1,5 @@
 import ArchiveRecord from "@/components/ArchiveRecord";
+import RequireAuth from "@/components/RequireAuth";
 import { getAlbums } from "@/lib/api";
 
 export default async function ArchiveAlbumPage({
@@ -12,11 +13,17 @@ export default async function ArchiveAlbumPage({
 
   if (!album) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#161311] text-[#ead4c8]">
-        Record not found
-      </main>
+      <RequireAuth>
+        <main className="flex min-h-screen items-center justify-center bg-[#161311] text-[#ead4c8]">
+          Record not found
+        </main>
+      </RequireAuth>
     );
   }
 
-  return <ArchiveRecord album={album} />;
+  return (
+    <RequireAuth>
+      <ArchiveRecord album={album} />
+    </RequireAuth>
+  );
 }

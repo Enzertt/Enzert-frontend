@@ -67,3 +67,74 @@
 .zoom-pulse {
   animation: zoomPulse 5s ease-in-out infinite;
 }
+
+.play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #70402d;
+  color: #ead4c8;
+  box-shadow: 0 8px 8px rgb(0 0 0 / 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.play-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  background: #8a4930;
+}
+
+.play-btn:disabled {
+  opacity: 0.4;
+}
+
+.play-btn .play-icon {
+  margin-left: 2px;
+}
+
+.seek-bar {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.seek-bar::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.seek-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: none;
+  border-radius: 9999px;
+  background: #d4c3bc;
+}
+
+.seek-bar::-moz-range-track {
+  height: 4px;
+  background: transparent;
+  border: none;
+}
+
+.seek-bar::-moz-range-progress {
+  height: 4px;
+  background: #d4c3bc;
+  border-radius: 9999px;
+}
+
+.seek-bar::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 9999px;
+  background: #d4c3bc;
+}

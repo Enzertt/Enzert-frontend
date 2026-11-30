@@ -10,6 +10,9 @@ export type Album = {
   title: string;
   artist: string;
   genre?: string;
+  region?: string;
+  era?: string;
+  instrument?: string;
   coverImage: string;
   year?: number;
   description?: string;

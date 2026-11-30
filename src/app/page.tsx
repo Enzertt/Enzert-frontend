@@ -1,26 +1,14 @@
+import { cookies } from "next/headers";
 import Hero from "@/components/Hero";
-import { getAlbums, getTrendingAlbums } from "@/lib/api";
-import AlbumCarousel from "@/components/AlbumCarousel";
 import HeritageArchive from "@/components/HeritageArchive";
+import { getAlbums, getTrendingAlbums } from "@/lib/api";
+
 export default async function Page() {
+  const loggedIn = (await cookies()).get("enzert_logged_in")?.value === "1";
+  if (!loggedIn) return <Hero />;
+
   const albums = await getAlbums();
   const trendingAlbums = await getTrendingAlbums();
 
-  return (
-    <>
-      <Hero />
-      <section className="max-w-7xl mx-auto px-6 py-20">
-        <div className="flex items-center justify-between ">
-          {" "}
-          <h2 className="text-yxl font-bold mb-8 text-[#D4C3BC]">
-            Trending Collections
-          </h2>
-          <span className="text-[#46291B]">View Archive</span>
-        </div>
-
-        <AlbumCarousel albums={trendingAlbums} />
-      </section>
-      <HeritageArchive albums={albums} />
-    </>
-  );
+  return <HeritageArchive albums={albums} trendingAlbums={trendingAlbums} />;
 }

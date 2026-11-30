@@ -1,6 +1,13 @@
 import { Album } from "@/types/album";
+import {
+  ArtistProfile,
+  ArtistSummary,
+  Contribution,
+  Story,
+} from "@/types/archive";
 
-const API_URL = "http://localhost:5000/api";
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export type LoginResponse = {
   message: string;
@@ -13,6 +20,24 @@ export type LoginResponse = {
   };
 };
 
+function authHeaders(extra?: HeadersInit): HeadersInit {
+  const token =
+    typeof window === "undefined" ? null : localStorage.getItem("token");
+
+  return {
+    ...(extra || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+async function readJson<T>(res: Response): Promise<T> {
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Request failed");
+  }
+  return data;
+}
+
 export async function loginUser(
   email: string,
   password: string,
@@ -23,13 +48,7 @@ export async function loginUser(
     body: JSON.stringify({ email, password }),
   });
 
-  const data = await res.json();
-
-  if (!res.ok) {
-    throw new Error(data.message || "Login failed");
-  }
-
-  return data;
+  return readJson<LoginResponse>(res);
 }
 
 export async function registerUser(
@@ -43,26 +62,42 @@ export async function registerUser(
     body: JSON.stringify({ username, email, password }),
   });
 
-  const data = await res.json();
+  return readJson<LoginResponse>(res);
+}
 
-  if (!res.ok) {
-    throw new Error(data.message || "Registration failed");
-  }
+export async function requestPasswordReset(email: string): Promise<{
+  message: string;
+  resetUrl?: string;
+}> {
+  const res = await fetch(`${API_URL}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
 
-  return data;
+  return readJson(res);
+}
+
+export async function resetPassword(token: string, password: string) {
+  const res = await fetch(`${API_URL}/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password }),
+  });
+
+  return readJson<{ message: string }>(res);
 }
 
 export async function recordAlbumPlay(albumId: string): Promise<void> {
-  const token = localStorage.getItem("token");
-
   await fetch(`${API_URL}/albums/${albumId}/play`, {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    headers: authHeaders(),
   });
 }
 
 export async function getRecentAlbums(): Promise<Album[]> {
-  const token = localStorage.getItem("token");
+  const token =
+    typeof window === "undefined" ? null : localStorage.getItem("token");
 
   if (!token) return [];
 
@@ -77,27 +112,41 @@ export async function getRecentAlbums(): Promise<Album[]> {
 }
 
 export async function submitContribution(formData: FormData) {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_URL}/contributions`, {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    headers: authHeaders(),
     body: formData,
   });
-  const data = await res.json();
 
-  if (!res.ok) {
-    throw new Error(data.message || "Contribution submission failed");
-  }
+  return readJson(res);
+}
 
-  return data;
+export async function getContributions(): Promise<Contribution[]> {
+  const res = await fetch(`${API_URL}/contributions`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  const data = await readJson<Contribution[]>(res);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function reviewContribution(
+  id: string,
+  status: "approved" | "rejected",
+) {
+  const res = await fetch(`${API_URL}/contributions/${id}`, {
+    method: "PATCH",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ status }),
+  });
+
+  return readJson(res);
 }
 
 export async function getAlbums(): Promise<Album[]> {
-  const res = await fetch(`${API_URL}/albums`);
-
+  const res = await fetch(`${API_URL}/albums`, { cache: "no-store" });
   const data = await res.json();
 
-  // 👇 SAFE CHECK (IMPORTANT)
   if (!Array.isArray(data)) {
     console.error("API did not return array:", data);
     return [];
@@ -106,8 +155,20 @@ export async function getAlbums(): Promise<Album[]> {
   return data;
 }
 
+export async function getFeaturedAlbums(): Promise<Album[]> {
+  const res = await fetch(`${API_URL}/albums/featured`, { cache: "no-store" });
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getAlbum(id: string): Promise<Album | null> {
+  const res = await fetch(`${API_URL}/albums/${id}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return res.json();
+}
+
 export async function getTrendingAlbums(): Promise<Album[]> {
-  const res = await fetch(`${API_URL}/albums/trending`);
+  const res = await fetch(`${API_URL}/albums/trending`, { cache: "no-store" });
   const data = await res.json();
 
   if (!Array.isArray(data)) {
@@ -129,4 +190,74 @@ export async function searchAlbums(query: string): Promise<Album[]> {
   }
 
   return data;
+}
+
+export async function getStories(query = ""): Promise<Story[]> {
+  const path = query
+    ? `/stories?q=${encodeURIComponent(query)}`
+    : "/stories";
+  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getStory(id: string): Promise<Story | null> {
+  const res = await fetch(`${API_URL}/stories/${id}`, { cache: "no-store" });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function getArtists(): Promise<ArtistSummary[]> {
+  const res = await fetch(`${API_URL}/artists`, { cache: "no-store" });
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getArtist(slug: string): Promise<ArtistProfile | null> {
+  const res = await fetch(`${API_URL}/artists/${encodeURIComponent(slug)}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function subscribeToJournal(email: string) {
+  const res = await fetch(`${API_URL}/subscribe`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+
+  return readJson<{ message: string }>(res);
+}
+
+export async function uploadAudio(file: File) {
+  const data = new FormData();
+  data.append("audio", file);
+  const res = await fetch(`${API_URL}/upload/audio`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: data,
+  });
+  return readJson<{ audioUrl: string }>(res);
+}
+
+export async function uploadImage(file: File) {
+  const data = new FormData();
+  data.append("image", file);
+  const res = await fetch(`${API_URL}/upload/image`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: data,
+  });
+  return readJson<{ imageUrl: string }>(res);
+}
+
+export async function createAlbum(album: Record<string, unknown>) {
+  const res = await fetch(`${API_URL}/albums`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(album),
+  });
+  return readJson(res);
 }

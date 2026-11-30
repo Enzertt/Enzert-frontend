@@ -1,130 +1,123 @@
 "use client";
 
 import Link from "next/link";
+import { Pause, Play } from "lucide-react";
+import { usePlayer } from "@/components/PlayerProvider";
 import { Album } from "@/types/album";
-import { Play } from "lucide-react";
-import MobileMenu from "@/components/MobileMenu";
 
 export default function ArchiveRecord({ album }: { album: Album }) {
-  return (
-    <main className="min-h-screen bg-[#161311] pb-24 text-[#ead4c8]">
-      <header className="flex items-center justify-between border-b border-[#d7b5a0]/20 px-6 py-4">
-        <Link href="/" aria-label="Enzert home" className="block">
-          <img
-            src="/logo.png"
-            alt="Enzert"
-            className="h-12 w-12 object-contain"
-          />
-        </Link>
-        <MobileMenu />
-      </header>
+  const player = usePlayer();
+  const active = player.album?._id === album._id;
+  const payload = {
+    _id: album._id,
+    title: album.title,
+    artist: album.artist,
+    coverImage: album.coverImage,
+    tracks: album.tracks ?? [],
+  };
 
-      <div className="mx-auto max-w-5xl px-5 py-8 sm:px-10">
-        <div className="grid gap-10 lg:grid-cols-[0.9fr_1fr] lg:items-center">
-          <div className="border border-[#d7b5a0]/25 bg-[#30150b] p-3 shadow-2xl">
-            <img
-              src={album.coverImage}
-              alt={album.title}
-              className="aspect-square w-full object-cover opacity-85"
-            />
-          </div>
-          <div>
-            <p className="mb-4 inline-block border border-[#e7c1ad]/40 px-2 py-1 text-[9px] uppercase tracking-[0.18em]">
-              {album.genre || "Archive release"}
+  function playTrack(index: number) {
+    if (active && player.trackIndex === index) {
+      player.toggle();
+      return;
+    }
+    player.playAlbum(payload, index);
+  }
+
+  const facts = [album.genre, album.region, album.era, album.instrument].filter(Boolean);
+
+  return (
+    <main className="text-[#ead4c8]">
+      <section className="bg-[linear-gradient(180deg,#6a3b24_0%,#3a241c_42%,#0c0908_100%)] px-4 pb-6 pt-6 md:px-8 md:pt-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 sm:flex-row sm:items-end">
+          <img
+            src={album.coverImage}
+            alt={album.title}
+            className="h-44 w-44 rounded-md object-cover shadow-2xl sm:h-52 sm:w-52"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#ead4c8]/80">
+              Archive record
             </p>
-            <h1 className="max-w-xl font-serif text-5xl uppercase leading-[0.9] sm:text-7xl">
+            <h1 className="mt-2 font-serif text-4xl leading-none text-[#D4C3BC] sm:text-6xl">
               {album.title}
             </h1>
-            <p className="mt-4 font-serif text-lg italic text-[#d09f8a]">
-              {album.artist}
-              {album.year ? ` / ${album.year}` : ""}
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="mt-4 text-sm text-[#ead4c8]">
               <Link
-                href={`/albums/${album._id}`}
-                className="inline-flex items-center gap-2 bg-[#efc0aa] px-6 py-3 text-xs font-semibold uppercase tracking-wide text-[#35170b] transition hover:bg-[#f5d3c1]"
+                href={`/artists/${encodeURIComponent(album.artist)}`}
+                className="font-medium hover:underline"
               >
-                <Play size={15} fill="currentColor" />
-                Listen now
+                {album.artist}
               </Link>
-              <a
-                href="#tracklist"
-                className="border border-[#d7b5a0]/40 px-6 py-3 text-xs uppercase tracking-wide"
-              >
-                Archive
-              </a>
-            </div>
+              {album.year ? <span> · {album.year}</span> : null}
+              <span> · {album.tracks?.length || 0} tracks</span>
+            </p>
+            {facts.length > 0 && (
+              <p className="mt-2 text-xs text-[#d9bca6]">{facts.join(" · ")}</p>
+            )}
           </div>
         </div>
+      </section>
 
-        <section
-          id="tracklist"
-          className="mt-16 border border-[#d7b5a0]/20 bg-[#211d1b] p-5 sm:p-8"
-        >
-          <div className="flex items-center justify-between border-b border-[#d7b5a0]/30 pb-3">
-            <h2 className="font-serif text-3xl text-[#efc0aa]">
-              Tracklist Ledger
-            </h2>
-            <span className="text-[9px] uppercase tracking-[0.2em] text-[#9d7666]">
-              {album.tracks?.length || 0} tracks
-            </span>
-          </div>
-          <div className="divide-y divide-[#d7b5a0]/20">
-            {album.tracks?.map((track, index) => (
-              <Link
-                href={`/albums/${album._id}`}
-                key={track._id || track.title}
-                className="group flex items-center gap-4 py-4 transition-colors hover:bg-[#3a180b]/60"
-              >
-                <span className="w-7 text-[10px] text-[#9d7666]">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="flex-1 font-serif text-lg">{track.title}</span>
-                <span className="text-xs text-[#b98d7a]">
-                  {track.duration || "--:--"}
-                </span>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#d7b5a0]/30 text-[#efc0aa] transition group-hover:border-[#efc0aa] group-hover:bg-[#efc0aa] group-hover:text-[#35170b]">
-                  <Play size={14} fill="currentColor" />
-                </span>
-              </Link>
-            ))}
-          </div>
-          {(!album.tracks || album.tracks.length === 0) && (
-            <p className="py-5 text-sm text-[#b98d7a]">
-              No tracks have been added to this record yet.
-            </p>
-          )}
-        </section>
+      <section className="mx-auto max-w-7xl px-4 pb-8 md:px-8">
+        <div className="flex items-center gap-4 py-4">
+          <button
+            type="button"
+            aria-label={active && player.isPlaying ? "Pause" : "Play"}
+            onClick={() => playTrack(active ? player.trackIndex : 0)}
+            disabled={!album.tracks?.length}
+            className="play-btn h-14 w-14"
+          >
+            {active && player.isPlaying ? (
+              <Pause size={26} fill="currentColor" />
+            ) : (
+              <Play className="play-icon" size={26} fill="currentColor" />
+            )}
+          </button>
+          <Link href={`/albums/${album._id}`} className="text-sm text-[#c9a993] hover:underline">
+            Open player
+          </Link>
+        </div>
 
-        <section className="mt-8 border border-[#d7b5a0]/20 bg-[#3a180b] p-6 sm:p-8">
-          <h2 className="font-serif text-2xl text-[#efc0aa]">
-            Curator&apos;s Notes
-          </h2>
-          <p className="mt-5 max-w-2xl font-serif text-sm leading-relaxed text-[#e0c0b0]">
-            {album.description ||
-              "This record is part of the Enzert digital collection. Listen to the preserved tracks and explore the work of the artist."}
-          </p>
-          <p className="mt-6 border-t border-[#d7b5a0]/30 pt-4 font-serif text-xs italic text-[#c99b86]">
-            Preserved in the Enzert archive
-          </p>
-        </section>
-      </div>
+        {album.tracks && album.tracks.length > 0 ? (
+          <ul>
+            {album.tracks.map((track, index) => {
+              const current = active && index === player.trackIndex;
+              return (
+                <li key={track._id || `${track.title}-${index}`}>
+                  <button
+                    type="button"
+                    onClick={() => playTrack(index)}
+                    className="grid w-full grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-[#241812]"
+                  >
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#70402d] text-[#ead4c8]">
+                      {current && player.isPlaying ? (
+                        <Pause size={14} fill="currentColor" />
+                      ) : (
+                        <Play size={14} fill="currentColor" className="translate-x-px" />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block truncate text-sm ${current ? "text-[#D4C3BC]" : "text-[#ead4c8]"}`}>
+                        {track.title}
+                      </span>
+                      <span className="block truncate text-xs text-[#c9a993]">{album.artist}</span>
+                    </span>
+                    <span className="text-xs text-[#c9a993]">{track.duration || "—"}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-[#c9a993]">No tracks have been added to this record yet.</p>
+        )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-20 grid grid-cols-4 border-t border-[#d7b5a0]/20 bg-[#171311]/95 py-3 text-center text-[9px] uppercase tracking-[0.1em] text-[#c99b86] backdrop-blur md:hidden">
-        <Link href="/">
-          ⌂<span className="mt-1 block">Home</span>
-        </Link>
-        <Link href="#tracklist">
-          ♧<span className="mt-1 block">Stories</span>
-        </Link>
-        <Link href="/archive" className="text-[#efc0aa]">
-          ▣<span className="mt-1 block">Archive</span>
-        </Link>
-        <Link href={`/albums/${album._id}`} className="text-[#efc0aa]">
-          <Play size={17} className="mx-auto" fill="currentColor" />
-          <span className="mt-1 block">Playing</span>
-        </Link>
-      </nav>
+        <p className="mt-8 max-w-2xl text-sm leading-relaxed text-[#d5ae9e]">
+          {album.description ||
+            "This record is part of the Enzert collection. Listen to the preserved tracks and follow the artist."}
+        </p>
+      </section>
     </main>
   );
 }

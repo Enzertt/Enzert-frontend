@@ -1,17 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { FormEvent, useState } from "react";
-import {
-  BookOpen,
-  CheckCircle2,
-  FileArchive,
-  Home,
-  Library,
-  Upload,
-} from "lucide-react";
+import { DragEvent, FormEvent, useState } from "react";
+import { CheckCircle2, Upload } from "lucide-react";
 import { submitContribution } from "@/lib/api";
-import MobileMenu from "@/components/MobileMenu";
 
 export default function ContributeArchive() {
   const [submissionType, setSubmissionType] = useState("song");
@@ -20,6 +11,7 @@ export default function ContributeArchive() {
   const [scaleQenet, setScaleQenet] = useState("Tizita (Nostalgia)");
   const [historicalContext, setHistoricalContext] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,45 +42,27 @@ export default function ContributeArchive() {
   }
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(155deg,#32251f_0%,#3d1d10_48%,#21130d_100%)] pb-24 text-[#ead4c8]">
-      <header className="flex items-center justify-between border-b border-[#d7b5a0]/20 px-5 py-4 sm:px-8">
-        <Link href="/" aria-label="Enzert home" className="block">
-          <img
-            src="/logo.png"
-            alt="Enzert"
-            className="h-12 w-12 object-contain"
-          />
-        </Link>
-        <MobileMenu />
-      </header>
-      <div className="mx-auto max-w-3xl px-5 py-12 sm:px-8">
-        <section className="text-center">
-          <h1 className="font-serif text-4xl font-semibold text-[#efc0aa] sm:text-5xl">
-            Contribute to the
-            <br />
-            Archive
-          </h1>
-          <p className="mx-auto mt-5 max-w-2xl font-serif text-lg leading-relaxed text-[#d5ae9e]">
-            Help us preserve the sounds and stories of Ethiopia for future
-            generations. Your contribution ensures our cultural heritage remains
-            accessible and alive.
-          </p>
-        </section>
+    <main className="px-4 pb-10 pt-6 text-[#ead4c8] md:px-8">
+      <div className="mx-auto max-w-2xl">
+        <h1 className="text-3xl font-bold text-[#ead4c8]">Contribute</h1>
+        <p className="mt-1 text-sm text-[#c9a993]">
+          Send a song, album, or oral history for the archive. A curator reviews it before it is published.
+        </p>
 
         <form
           onSubmit={handleSubmit}
-          className="mt-12 border border-[#d7b5a0]/25 bg-[#211d1b] p-6 sm:p-8"
+          className="mt-6 rounded-lg bg-[#241812] p-5 sm:p-6"
         >
           <label className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
             Submission type
           </label>
-          <div className="mt-3 grid grid-cols-3 gap-1 bg-[#332d2a] p-1">
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-[#120e0c] p-1">
             {["song", "album", "story"].map((type) => (
               <button
                 type="button"
                 key={type}
                 onClick={() => setSubmissionType(type)}
-                className={`py-3 text-xs font-semibold capitalize ${submissionType === type ? "bg-[#70402d] text-[#efc0aa]" : "text-[#b98d7a]"}`}
+                className={`rounded-full py-2 text-sm capitalize ${submissionType === type ? "bg-[#70402d] text-[#ead4c8]" : "text-[#c9a993]"}`}
               >
                 {type}
               </button>
@@ -141,7 +115,19 @@ export default function ContributeArchive() {
               className="mt-3 w-full resize-y border border-[#d7b5a0]/25 bg-[#120e0c] px-4 py-3 text-sm normal-case tracking-normal text-[#ead4c8] outline-none placeholder:text-[#72594d]"
             />
           </label>
-          <label className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
+          <label
+            className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]"
+            onDragOver={(event: DragEvent<HTMLLabelElement>) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(event: DragEvent<HTMLLabelElement>) => {
+              event.preventDefault();
+              setIsDragging(false);
+              setFile(event.dataTransfer.files?.[0] ?? null);
+            }}
+          >
             Upload folio / artwork
             <input
               type="file"
@@ -149,7 +135,9 @@ export default function ContributeArchive() {
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               className="sr-only"
             />
-            <span className="mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center border border-dashed border-[#d7b5a0]/35 bg-[#171311] px-5 text-center text-sm text-[#b98d7a] transition hover:border-[#efc0aa]">
+            <span
+              className={`mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center border border-dashed bg-[#171311] px-5 text-center text-sm text-[#b98d7a] transition hover:border-[#d7b5a0] ${isDragging ? "border-[#d7b5a0]" : "border-[#d7b5a0]/35"}`}
+            >
               <Upload size={24} className="mb-2 text-[#c98f72]" />
               {file
                 ? file.name
@@ -170,50 +158,15 @@ export default function ContributeArchive() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-8 w-full bg-[#70402d] py-4 font-serif text-lg text-[#efc0aa] transition hover:bg-[#8a4930] disabled:opacity-50"
+            className="mt-8 w-full rounded-full bg-[#70402d] py-3 text-sm font-medium text-[#ead4c8] transition hover:bg-[#8a4930] disabled:opacity-50"
           >
-            {isSubmitting ? "Submitting..." : "Submit to Curators"}
+            {isSubmitting ? "Submitting..." : "Submit for review"}
           </button>
         </form>
-
-        <section className="mt-8 border border-[#d7b5a0]/20 bg-[#3a180b] p-6 sm:p-8">
-          <h2 className="font-serif text-2xl text-[#efc0aa]">Our Standards</h2>
-          <ul className="mt-5 space-y-4 font-serif text-sm leading-relaxed text-[#e0c0b0]">
-            <li>◉ Historical accuracy is prioritized over digital fidelity.</li>
-            <li>◉ Metadata including region and date are highly valued.</li>
-            <li>◉ Contributions are reviewed by the Heritage Board.</li>
-          </ul>
-        </section>
-        <section className="relative mt-8 min-h-72 overflow-hidden border border-[#d7b5a0]/20 bg-[#211d1b] p-6">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#6d4534_0%,_#211d1b_70%)] opacity-40" />
-          <div className="relative flex h-full min-h-60 flex-col justify-end">
-            <p className="font-serif text-xs uppercase tracking-[0.2em] text-[#efc0aa]">
-              Example manuscript
-            </p>
-            <p className="font-serif text-sm italic text-[#c99b86]">
-              Historical folio fragment
-            </p>
-          </div>
-        </section>
+        <p className="mt-4 text-sm leading-relaxed text-[#c9a993]">
+          Include the region and date when you know them. Everything stays pending until a curator publishes it.
+        </p>
       </div>
-      <nav className="fixed bottom-0 left-0 right-0 z-20 grid grid-cols-4 border-t border-[#d7b5a0]/20 bg-[#171311]/95 py-3 text-center text-[9px] uppercase tracking-[0.1em] text-[#c99b86] backdrop-blur md:hidden">
-        <Link href="/">
-          <Home size={17} className="mx-auto" />
-          <span className="mt-1 block">Home</span>
-        </Link>
-        <Link href="/#featured">
-          <BookOpen size={17} className="mx-auto" />
-          <span className="mt-1 block">Stories</span>
-        </Link>
-        <Link href="/archive">
-          <Library size={17} className="mx-auto" />
-          <span className="mt-1 block">Archive</span>
-        </Link>
-        <Link href="/contribute" className="text-[#efc0aa]">
-          <FileArchive size={17} className="mx-auto" />
-          <span className="mt-1 block">Playing</span>
-        </Link>
-      </nav>
     </main>
   );
 }

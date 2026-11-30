@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { registerUser } from "@/lib/api";
+import { markLoggedIn } from "@/lib/session";
 
 export default function Signup() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,7 +21,8 @@ export default function Signup() {
       const data = await registerUser(username, email, password);
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      router.push("/");
+      markLoggedIn();
+      window.location.href = "/";
     } catch (registrationError) {
       setError(
         registrationError instanceof Error
@@ -104,16 +104,6 @@ export default function Signup() {
               required
               className="w-full bg-white/5 border border-white/10 text-white p-3 rounded-lg outline-none focus:border-[#5A3B29] transition"
             />
-          </div>
-
-          {/* Forgot password */}
-          <div className="flex justify-end">
-            <button
-              type="button"
-              className="text-xs text-gray-400 hover:text-white transition"
-            >
-              Forgot password?
-            </button>
           </div>
 
           {error && <p className="text-sm text-red-400">{error}</p>}

@@ -2,197 +2,189 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Play } from "lucide-react";
+import { usePlayer } from "@/components/PlayerProvider";
+import AlbumCarousel from "@/components/AlbumCarousel";
 import { Album } from "@/types/album";
-import { getRecentAlbums } from "@/lib/api";
+import { getRecentAlbums, subscribeToJournal } from "@/lib/api";
 
 type HeritageArchiveProps = {
   albums: Album[];
+  trendingAlbums: Album[];
 };
 
-export default function HeritageArchive({ albums }: HeritageArchiveProps) {
+function toPlayerAlbum(album: Album) {
+  return {
+    _id: album._id,
+    title: album.title,
+    artist: album.artist,
+    coverImage: album.coverImage,
+    tracks: album.tracks ?? [],
+  };
+}
+
+export default function HeritageArchive({
+  albums,
+  trendingAlbums,
+}: HeritageArchiveProps) {
+  const { playAlbum } = usePlayer();
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [subscribeError, setSubscribeError] = useState("");
   const [recentAlbums, setRecentAlbums] = useState<Album[]>([]);
-  const featuredAlbum = albums.find((album) => album.featured) ?? albums[0];
+  const [greeting, setGreeting] = useState("Welcome back");
 
   useEffect(() => {
-    void getRecentAlbums().then(setRecentAlbums);
+    const hour = new Date().getHours();
+    setGreeting(
+      hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening",
+    );
+    if (localStorage.getItem("token")) {
+      void getRecentAlbums().then(setRecentAlbums);
+    }
   }, []);
 
-  function handleSubscribe(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubscribe(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (email.trim()) setSubscribed(true);
+    setSubscribeError("");
+    try {
+      await subscribeToJournal(email);
+      setSubscribed(true);
+    } catch (error) {
+      setSubscribeError(
+        error instanceof Error ? error.message : "Subscription failed",
+      );
+    }
   }
 
+  const moreAlbums = albums
+    .filter((album) => !trendingAlbums.some((trending) => trending._id === album._id))
+    .slice(0, 8);
+
   return (
-    <section
-      id="archive"
-      className="archive-page border-t border-[#d7b5a0]/15 bg-[#161311] text-[#ead4c8]"
-    >
-      <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-12">
-        <div className="mb-10 flex items-end justify-between border-b border-[#d7b5a0]/20 pb-4">
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.3em] text-[#c98f72]">
-              The listening room
-            </p>
-            <h2 className="font-serif text-4xl italic leading-none sm:text-5xl">
-              Recently Played
-              <br />
-              Records
-            </h2>
-          </div>
-          <Link
-            href="/archive"
-            className="hidden text-right text-[10px] uppercase tracking-[0.18em] text-[#e7c1ad] sm:block"
-          >
-            View
-            <br />
-            Ledger <span className="ml-2 text-lg">-&gt;</span>
+    <div className="mx-auto max-w-7xl px-4 pb-8 pt-6 text-[#ead4c8] md:px-8">
+      <h1 className="text-3xl font-bold text-[#ead4c8]">{greeting}</h1>
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="text-xl font-bold text-[#ead4c8]">Recently played</h2>
+          <Link href="/archive" className="text-sm text-[#c9a993] hover:underline">
+            Show all
           </Link>
         </div>
-
-        <div
-          id="records"
-          className="divide-y divide-[#d7b5a0]/15 border-y border-[#d7b5a0]/20"
-        >
-          {recentAlbums.map((album, index) => (
-            <Link
-              href={`/archive/${album._id}`}
-              key={album._id}
-              className="flex items-center gap-5 py-5 transition-colors hover:bg-[#3a180b]/60"
-            >
-              <span className="font-serif text-4xl text-[#5a3122]">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="flex-1">
-                <h3 className="font-serif text-xl leading-none">
-                  {album.title}
-                </h3>
-                <p className="mt-2 text-[9px] uppercase tracking-[0.14em] text-[#ab806d]">
-                  {album.artist}
-                  {album.year ? ` / ${album.year}` : ""}
-                </p>
-              </div>
-              <span className="text-[#c98f72]">↗</span>
-            </Link>
-          ))}
-        </div>
-
-        {featuredAlbum && (
-          <article
-            id="featured"
-            className="mt-20 overflow-hidden border border-[#d7b5a0]/20 bg-[#3a180b]"
-          >
-            <div className="grid lg:grid-cols-[1fr_0.9fr]">
-              <div className="p-7 sm:p-12">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-[#d79f83]">
-                  Featured from the archive
-                </p>
-                <h2 className="mt-4 max-w-lg font-serif text-5xl leading-[0.93] sm:text-6xl">
-                  {featuredAlbum.title}
-                </h2>
-                <p className="mt-8 max-w-md font-serif text-xl italic text-[#e6c5b6]">
-                  {featuredAlbum.artist}
-                </p>
-                <p className="mt-4 max-w-md text-sm leading-relaxed text-[#d5ae9e]">
-                  {featuredAlbum.description ||
-                    "Explore this featured record from the Enzert collection."}
-                </p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <Link
-                    href={`/archive/${featuredAlbum._id}`}
-                    className="bg-[#efc0aa] px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-[#35170b]"
-                  >
-                    Explore collection
-                  </Link>
-                  <Link
-                    href={`/archive/${featuredAlbum._id}`}
-                    className="border border-[#efc0aa] px-4 py-2 text-[10px] uppercase tracking-wide text-[#efc0aa]"
-                  >
-                    View album
-                  </Link>
-                </div>
-              </div>
-              <div className="relative min-h-[340px] overflow-hidden bg-[#28110a] p-6 sm:p-10">
-                <img
-                  src={featuredAlbum.coverImage}
-                  alt={featuredAlbum.title}
-                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl"
-                />
-                <div className="absolute inset-0 bg-gradient-to-br from-[#170806]/30 via-transparent to-[#170806]/70" />
-                <div className="relative flex h-full min-h-[292px] items-center justify-center">
-                  <div className="relative w-full max-w-[270px]">
-                    <div className="absolute -inset-3 border border-[#e7c1ad]/20" />
-                    <img
-                      src={featuredAlbum.coverImage}
-                      alt={`${featuredAlbum.title} album cover`}
-                      className="relative aspect-square w-full object-cover shadow-[0_24px_50px_rgba(0,0,0,0.55)]"
-                    />
-                    <p className="absolute bottom-0 left-0 right-0 bg-[#170806]/80 px-3 py-2 text-[9px] uppercase tracking-[0.18em] text-[#f0c9b5] backdrop-blur-sm">
-                      Enzert archive / {featuredAlbum.year ?? "undated"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-        )}
-
-        <div className="mt-20 border border-[#d7b5a0]/20 bg-[#3a180b] p-7 sm:p-10">
-          <p className="text-2xl text-[#efc0aa]">▧</p>
-          <h2 className="mt-4 font-serif text-4xl leading-none">
-            The Preservation
-            <br />
-            Journal
-          </h2>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#d5ae9e]">
-            Join our circle of scholars. Receive monthly archival reports, newly
-            restored audio fragments, and deep-dives into Ethiopian cultural
-            history.
+        {recentAlbums.length === 0 ? (
+          <p className="rounded-md bg-[#241812] px-4 py-3 text-sm text-[#c9a993]">
+            Play a record and it will show up here.
           </p>
-          {subscribed ? (
-            <p className="mt-6 border border-[#efc0aa] p-4 text-sm text-[#efc0aa]">
-              Thank you. You&apos;re on the journal list.
-            </p>
-          ) : (
-            <form
-              onSubmit={handleSubscribe}
-              className="mt-6 flex max-w-xl flex-col gap-2 sm:flex-row"
-            >
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Researcher Email Address"
-                className="min-w-0 flex-1 border border-[#d7b5a0]/30 bg-[#1b100d] px-4 py-3 text-sm text-[#ead4c8] outline-none placeholder:text-[#886655]"
-              />
-              <button
-                type="submit"
-                className="bg-[#70402d] px-5 py-3 text-[10px] uppercase tracking-[0.14em] text-[#efc0aa]"
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {recentAlbums.map((album) => (
+              <div
+                key={album._id}
+                className="group flex items-center gap-3 overflow-hidden rounded-md bg-[#2a1c16] pr-3 transition hover:bg-[#3a2820]"
               >
-                Subscribe to ledger
-              </button>
-            </form>
-          )}
+                <Link href={`/albums/${album._id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                  <img
+                    src={album.coverImage}
+                    alt=""
+                    className="h-14 w-14 object-cover"
+                  />
+                  <span className="truncate text-sm font-medium text-[#ead4c8]">
+                    {album.title}
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  aria-label={`Play ${album.title}`}
+                  onClick={() => playAlbum(toPlayerAlbum(album), 0)}
+                  className="play-btn h-10 w-10 opacity-0 group-hover:opacity-100 max-md:opacity-100"
+                >
+                  <Play className="play-icon" size={18} fill="currentColor" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-10">
+        <div className="mb-4 flex items-end justify-between">
+          <h2 className="text-xl font-bold text-[#ead4c8]">Trending</h2>
+          <Link href="/explore" className="text-sm text-[#c9a993] hover:underline">
+            Show all
+          </Link>
         </div>
-      </div>
-      <nav className="sticky bottom-0 z-20 grid grid-cols-4 border-t border-[#d7b5a0]/20 bg-[#171311]/95 py-3 text-center text-[9px] uppercase tracking-[0.1em] text-[#c99b86] backdrop-blur md:hidden">
-        <a href="#archive">
-          ⌂<span className="mt-1 block">Home</span>
-        </a>
-        <a href="#featured">
-          ♧<span className="mt-1 block">Stories</span>
-        </a>
-        <Link href="/archive" className="text-[#efc0aa]">
-          ▣<span className="mt-1 block">Archive</span>
-        </Link>
-        <a
-          href={recentAlbums[0] ? `/albums/${recentAlbums[0]._id}` : "#records"}
-        >
-          ▷<span className="mt-1 block">Playing</span>
-        </a>
-      </nav>
-    </section>
+        <AlbumCarousel albums={trendingAlbums} />
+      </section>
+
+      {moreAlbums.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-4 flex items-end justify-between">
+            <h2 className="text-xl font-bold text-[#ead4c8]">From the archive</h2>
+            <Link href="/archive" className="text-sm text-[#c9a993] hover:underline">
+              Show all
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {moreAlbums.map((album) => (
+              <article key={album._id} className="group min-w-0">
+                <div className="relative">
+                  <Link href={`/archive/${album._id}`}>
+                    <img
+                      src={album.coverImage}
+                      alt={album.title}
+                      className="aspect-square w-full rounded-md object-cover"
+                    />
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label={`Play ${album.title}`}
+                    onClick={() => playAlbum(toPlayerAlbum(album), 0)}
+                    className="play-btn absolute bottom-2 right-2 z-10 h-12 w-12 opacity-0 group-hover:opacity-100 max-md:opacity-100"
+                  >
+                    <Play className="play-icon" size={22} fill="currentColor" />
+                  </button>
+                </div>
+                <Link href={`/archive/${album._id}`} className="mt-2 block">
+                  <h3 className="truncate text-sm font-medium text-[#ead4c8]">{album.title}</h3>
+                  <p className="truncate text-xs text-[#c9a993]">{album.artist}</p>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-12 flex flex-col gap-4 rounded-lg bg-[#241812] px-5 py-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-serif text-xl text-[#D4C3BC]">Preservation Journal</h2>
+          <p className="mt-1 text-sm text-[#c9a993]">
+            Monthly notes on restored recordings and Ethiopian music history.
+          </p>
+        </div>
+        {subscribed ? (
+          <p className="text-sm text-[#D4C3BC]">You&apos;re on the list.</p>
+        ) : (
+          <form onSubmit={handleSubscribe} className="flex w-full gap-2 sm:w-auto">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Email address"
+              aria-label="Email address"
+              className="min-w-0 flex-1 rounded-full bg-[#120e0c] px-4 py-2 text-sm text-[#ead4c8] outline-none placeholder:text-[#8b6d5e] sm:w-64"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-full bg-[#70402d] px-4 py-2 text-sm font-medium text-[#ead4c8]"
+            >
+              Subscribe
+            </button>
+          </form>
+        )}
+      </section>
+      {subscribeError && <p className="mt-2 text-sm text-[#efb19d]">{subscribeError}</p>}
+    </div>
   );
 }

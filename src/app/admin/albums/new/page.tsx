@@ -1,12 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createAlbum, uploadAudio, uploadImage } from "@/lib/api";
 
 export default function NewAlbumPage() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     title: "",
     artist: "",
     genre: "",
+    region: "",
+    era: "",
+    instrument: "",
     coverImage: "",
     coverFile: null as File | null,
     year: "",
@@ -25,6 +31,14 @@ export default function NewAlbumPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
+  useEffect(() => {
+    const stored = localStorage.getItem("user");
+    const user = stored ? (JSON.parse(stored) as { role?: string }) : null;
+    if (!localStorage.getItem("token") || user?.role !== "admin") {
+      router.replace("/login");
+    }
+  }, [router]);
+
   // handle normal inputs
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -36,51 +50,6 @@ export default function NewAlbumPage() {
       [name]:
         type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
-  };
-
-  // upload audio and image to backend (Cloudinary)
-  const uploadAudio = async (file: File) => {
-    const data = new FormData();
-    data.append("audio", file);
-
-    const res = await fetch("http://localhost:5000/api/upload/audio", {
-      method: "POST",
-      body: data,
-    });
-
-    const body = await res.json();
-
-    if (!res.ok) {
-      throw new Error(body.message || "Audio upload failed");
-    }
-
-    if (!body.audioUrl) {
-      throw new Error("Audio upload did not return a URL");
-    }
-
-    return body;
-  };
-
-  const uploadImage = async (file: File) => {
-    const data = new FormData();
-    data.append("image", file);
-
-    const res = await fetch("http://localhost:5000/api/upload/image", {
-      method: "POST",
-      body: data,
-    });
-
-    const body = await res.json();
-
-    if (!res.ok) {
-      throw new Error(body.message || "Image upload failed");
-    }
-
-    if (!body.imageUrl) {
-      throw new Error("Image upload did not return a URL");
-    }
-
-    return body;
   };
 
   // cover preview
@@ -155,27 +124,19 @@ export default function NewAlbumPage() {
         }),
       );
 
-      const res = await fetch("http://localhost:5000/api/albums", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: formData.title,
-          artist: formData.artist,
-          genre: formData.genre,
-          coverImage: coverImageUrl,
-          year: Number(formData.year),
-          description: formData.description,
-          featured: formData.featured,
-          tracks: uploadedTracks,
-        }),
+      await createAlbum({
+        title: formData.title,
+        artist: formData.artist,
+        genre: formData.genre,
+        region: formData.region,
+        era: formData.era,
+        instrument: formData.instrument,
+        coverImage: coverImageUrl,
+        year: formData.year ? Number(formData.year) : undefined,
+        description: formData.description,
+        featured: formData.featured,
+        tracks: uploadedTracks,
       });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || "Failed to create album");
-      }
 
       setMessage("Album created successfully!");
 
@@ -184,6 +145,9 @@ export default function NewAlbumPage() {
         title: "",
         artist: "",
         genre: "",
+        region: "",
+        era: "",
+        instrument: "",
         coverImage: "",
         coverFile: null,
         year: "",
@@ -201,7 +165,7 @@ export default function NewAlbumPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#110D0C] text-white p-8">
+    <main className="min-h-screen bg-[#110D0C] p-8 pt-6 text-white">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-4xl font-bold mb-8">Create New Album</h1>
 
@@ -242,6 +206,39 @@ export default function NewAlbumPage() {
                   type="text"
                   name="genre"
                   value={formData.genre}
+                  onChange={handleChange}
+                  className="w-full p-3 rounded bg-[#111]"
+                />
+              </div>
+
+              <div className="p-4 rounded bg-[#1A1A1A] space-y-2">
+                <label className="text-sm text-gray-400">Region</label>
+                <input
+                  type="text"
+                  name="region"
+                  value={formData.region}
+                  onChange={handleChange}
+                  className="w-full p-3 rounded bg-[#111]"
+                />
+              </div>
+
+              <div className="p-4 rounded bg-[#1A1A1A] space-y-2">
+                <label className="text-sm text-gray-400">Era</label>
+                <input
+                  type="text"
+                  name="era"
+                  value={formData.era}
+                  onChange={handleChange}
+                  className="w-full p-3 rounded bg-[#111]"
+                />
+              </div>
+
+              <div className="p-4 rounded bg-[#1A1A1A] space-y-2">
+                <label className="text-sm text-gray-400">Instrument</label>
+                <input
+                  type="text"
+                  name="instrument"
+                  value={formData.instrument}
                   onChange={handleChange}
                   className="w-full p-3 rounded bg-[#111]"
                 />

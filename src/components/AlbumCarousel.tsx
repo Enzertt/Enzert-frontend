@@ -29,10 +29,8 @@ export default function AlbumCarousel({ albums }: Props) {
   return (
     <div className="relative">
       {/* fade left */}
-      <div className="absolute left-0 top-0 bottom-0 w-16 bg-gradient-to-r from-[#0f0f0f] to-transparent z-10 pointer-events-none" />
-
-      {/* fade right */}
-      <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-[#0f0f0f] to-transparent z-10 pointer-events-none" />
+      <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-10 bg-gradient-to-r from-[#0c0908] to-transparent" />
+      <div className="pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-10 bg-gradient-to-l from-[#0c0908] to-transparent" />
 
       {/* left button */}
       <button
@@ -50,7 +48,7 @@ export default function AlbumCarousel({ albums }: Props) {
         {albums.map((album) => (
           <div
             key={album._id}
-            className="max-w-[200px] flex-shrink-0 snap-start"
+            className="w-40 flex-shrink-0 snap-start"
           >
             <AlbumCard album={album} />
           </div>

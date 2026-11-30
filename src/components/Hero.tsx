@@ -16,7 +16,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative h-screen overflow-hidden bg-[#110D0C]">
+    <section className="relative h-dvh overflow-hidden bg-[#110D0C]">
       {/* Overlay */}
       <div className="absolute inset-0 bg-[#110D0C]/75" />
 

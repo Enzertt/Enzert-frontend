@@ -1,27 +1,32 @@
 import AlbumPlayer from "@/components/AlbumPlayer";
-
-async function getAlbum(id: string) {
-  const res = await fetch(`http://localhost:5000/api/albums/${id}`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) return null;
-
-  return res.json();
-}
+import RequireAuth from "@/components/RequireAuth";
+import { getAlbum } from "@/lib/api";
 
 export default async function AlbumPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ track?: string }>;
 }) {
   const { id } = await params;
-
+  const { track } = await searchParams;
   const album = await getAlbum(id);
 
   if (!album) {
-    return <div>Album not found</div>;
+    return (
+      <RequireAuth>
+        <div>Album not found</div>
+      </RequireAuth>
+    );
   }
 
-  return <AlbumPlayer album={album} />;
+  return (
+    <RequireAuth>
+      <AlbumPlayer
+        album={{ ...album, tracks: album.tracks ?? [] }}
+        initialTrack={Number(track) || 0}
+      />
+    </RequireAuth>
+  );
 }

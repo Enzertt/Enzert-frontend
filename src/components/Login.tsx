@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { loginUser } from "@/lib/api";
+import { markLoggedIn } from "@/lib/session";
 
 export default function Login() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,7 +20,8 @@ export default function Login() {
       const data = await loginUser(email, password);
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-      router.push("/");
+      markLoggedIn();
+      window.location.href = "/";
     } catch (loginError) {
       setError(
         loginError instanceof Error ? loginError.message : "Login failed",
@@ -89,12 +89,12 @@ export default function Login() {
 
           {/* Forgot password */}
           <div className="flex justify-end">
-            <button
-              type="button"
+            <Link
+              href="/forgot-password"
               className="text-xs text-gray-400 hover:text-white transition"
             >
               Forgot password?
-            </button>
+            </Link>
           </div>
 
           {/* Login utton */}
