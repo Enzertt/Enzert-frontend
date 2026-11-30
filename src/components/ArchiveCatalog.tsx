@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Play, Search } from "lucide-react";
 import { usePlayer } from "@/components/PlayerProvider";
 import { Album } from "@/types/album";
@@ -20,19 +21,32 @@ export default function ArchiveCatalog({
   albums,
   stories,
   artists,
+  initialQuery = "",
 }: {
   albums: Album[];
   stories: Story[];
   artists: ArtistSummary[];
+  initialQuery?: string;
 }) {
+  const router = useRouter();
   const { playAlbum } = usePlayer();
   const [view, setView] = useState<View>("records");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [genre, setGenre] = useState("All");
   const [searchResults, setSearchResults] = useState<Album[] | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
 
-  const visibleAlbums = searchResults ?? albums;
+  const genres = useMemo(() => {
+    const names = new Set(
+      albums.map((album) => album.genre).filter((value): value is string => Boolean(value)),
+    );
+    return ["All", ...names];
+  }, [albums]);
+
+  const visibleAlbums = (searchResults ?? albums).filter((album) =>
+    genre === "All" ? true : album.genre === genre,
+  );
   const needle = query.trim().toLowerCase();
   const visibleStories = stories.filter((story) => {
     if (!needle) return true;
@@ -44,25 +58,42 @@ export default function ArchiveCatalog({
     needle ? artist.name.toLowerCase().includes(needle) : true,
   );
 
-  async function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmedQuery = query.trim();
-    setView("records");
-    if (!trimmedQuery) {
+  useEffect(() => {
+    const trimmed = initialQuery.trim();
+    setQuery(trimmed);
+    if (!trimmed) {
       setSearchResults(null);
       setSearchError("");
+      setIsSearching(false);
       return;
     }
 
+    let cancelled = false;
     setIsSearching(true);
     setSearchError("");
-    try {
-      setSearchResults(await searchAlbums(trimmedQuery));
-    } catch (error) {
-      setSearchError(error instanceof Error ? error.message : "Search failed");
-    } finally {
-      setIsSearching(false);
-    }
+    setView("records");
+    searchAlbums(trimmed)
+      .then((found) => {
+        if (!cancelled) setSearchResults(found);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setSearchError(error instanceof Error ? error.message : "Search failed");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsSearching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialQuery]);
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedQuery = query.trim();
+    router.replace(trimmedQuery ? `/archive?q=${encodeURIComponent(trimmedQuery)}` : "/archive");
   }
 
   return (
@@ -104,7 +135,7 @@ export default function ArchiveCatalog({
         </form>
         {searchError && <p className="mt-2 text-sm text-[#efb19d]">{searchError}</p>}
 
-        <div className="mt-4 flex gap-2 overflow-x-auto">
+        <div className="mt-4 flex items-center gap-2 overflow-x-auto">
           {views.map((item) => (
             <button
               key={item.id}
@@ -119,6 +150,21 @@ export default function ArchiveCatalog({
               {item.label}
             </button>
           ))}
+          <label className="ml-auto flex shrink-0 items-center gap-2 text-xs text-[#c9a993]">
+            Genre
+            <select
+              value={genre}
+              onChange={(event) => setGenre(event.target.value)}
+              aria-label="Genre"
+              className="rounded-full border border-[#d7b5a0]/25 bg-[#120e0c] px-3 py-1 text-sm text-[#ead4c8] outline-none"
+            >
+              {genres.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         {view === "records" && (

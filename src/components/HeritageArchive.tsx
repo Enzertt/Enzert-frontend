@@ -151,7 +151,7 @@ export default function HeritageArchive({
       <section className="mt-10">
         <div className="mb-4 flex items-end justify-between">
           <h2 className="text-xl font-bold text-[#ead4c8]">Trending</h2>
-          <Link href="/explore" className="text-sm text-[#c9a993] hover:underline">
+          <Link href="/archive" className="text-sm text-[#c9a993] hover:underline">
             Show all
           </Link>
         </div>

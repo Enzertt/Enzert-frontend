@@ -5,9 +5,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   ChevronLeft,
-  Clock,
-  Compass,
-  FolderOpen,
   Home,
   Library,
   ListMusic,
@@ -22,6 +19,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  UserRound,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -35,25 +33,21 @@ type StoredUser = {
   role?: "user" | "admin";
 };
 
-const links = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/archive", label: "Archive", icon: Library },
-  { href: "/contribute", label: "Contribute", icon: Plus },
-];
-
-const phoneLinks = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/archive", label: "Archive", icon: Library },
-  { href: "/recent", label: "Recent", icon: Clock },
-  { href: "/submissions", label: "Mine", icon: FolderOpen },
-  { href: "/chat", label: "Chat", icon: MessageCircle },
-];
+function navLinks(profileHref: string) {
+  return [
+    { href: "/", label: "Home", icon: Home },
+    { href: "/archive", label: "Archive", icon: Library },
+    { href: "/contribute", label: "Contribute", icon: Plus },
+    { href: "/chat", label: "Chat", icon: MessageCircle },
+    { href: profileHref, label: "Profile", icon: UserRound },
+  ];
+}
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const path = decodeURIComponent(pathname);
+  const target = decodeURIComponent(href);
+  if (target === "/") return path === "/";
+  return path === target || path.startsWith(`${target}/`);
 }
 
 function formatTime(time: number) {
@@ -114,7 +108,7 @@ export default function AppShell({
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = searchValue.trim();
-    router.push(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : "/explore");
+    router.push(trimmed ? `/archive?q=${encodeURIComponent(trimmed)}` : "/archive");
   }
 
   function handleLogout() {
@@ -123,6 +117,11 @@ export default function AppShell({
     markLoggedOut();
     window.location.href = "/";
   }
+
+  const profileHref = user?.username
+    ? `/users/${encodeURIComponent(user.username)}`
+    : "/login";
+  const links = navLinks(profileHref);
 
   if (bare || (pathname === "/" && !loggedIn)) return <>{children}</>;
 
@@ -173,30 +172,7 @@ export default function AppShell({
             </>
           )}
           {user && (
-            <>
-              <Link
-                href="/submissions"
-                className={`mt-3 flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                  isActive(pathname, "/submissions")
-                    ? "bg-[#3a241c] text-[#ead4c8]"
-                    : "text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
-                }`}
-              >
-                <FolderOpen size={18} />
-                My submissions
-              </Link>
-              <Link
-                href="/chat"
-                className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                  isActive(pathname, "/chat")
-                    ? "bg-[#3a241c] text-[#ead4c8]"
-                    : "text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
-                }`}
-              >
-                <MessageCircle size={18} />
-                Chat
-              </Link>
-              <div className="mt-4 flex min-h-0 flex-1 flex-col">
+            <div className="mt-4 flex min-h-0 flex-1 flex-col">
                 <p className="px-3 text-[11px] uppercase tracking-[0.14em] text-[#9d7666]">
                   Recently played
                 </p>
@@ -219,21 +195,12 @@ export default function AppShell({
                     </li>
                   ))}
                 </ul>
-              </div>
-            </>
+            </div>
           )}
         </nav>
         <div className="border-t border-[#d7b5a0]/15 pt-3">
           {user ? (
             <div className="space-y-1">
-              {user.username && (
-                <Link
-                  href={`/users/${encodeURIComponent(user.username)}`}
-                  className="block truncate rounded-md px-3 py-2 text-sm text-[#D4C3BC] hover:bg-[#241812] hover:underline"
-                >
-                  {user.username}
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={handleLogout}
@@ -457,8 +424,8 @@ export default function AppShell({
         </>
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-6 border-t border-[#d7b5a0]/20 bg-[#120e0c] text-[9px] uppercase tracking-[0.08em] text-[#c9a993] md:hidden">
-        {phoneLinks.map((link) => {
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-5 border-t border-[#d7b5a0]/20 bg-[#120e0c] text-[9px] uppercase tracking-[0.08em] text-[#c9a993] md:hidden">
+        {links.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.href);
           return (

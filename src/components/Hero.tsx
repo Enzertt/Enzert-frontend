@@ -81,7 +81,7 @@ export default function Hero() {
           )}
 
           <Link
-            href="/explore"
+            href="/archive"
             className="px-6 py-3 border border-white/30 text-[#D4C3BC] rounded-full backdrop-blur-sm hover:bg-[#46291B]/30 transition"
           >
             Explore Music
