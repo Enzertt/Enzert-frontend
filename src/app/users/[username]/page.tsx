@@ -100,38 +100,38 @@ function Profile() {
   return (
     <main className="px-4 pb-8 pt-6 text-[#ead4c8] md:px-8">
       <div className="mx-auto max-w-3xl">
-        <p className="text-xs uppercase tracking-[0.18em] text-[#c9a993]">Profile</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 className="font-serif text-5xl text-[#D4C3BC]">{profile.username}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#c9a993]">Profile</p>
+          {mine && (
+            <button
+              type="button"
+              onClick={logout}
+              className="shrink-0 rounded-full border border-[#d7b5a0]/30 px-4 py-1.5 text-sm text-[#ead4c8]"
+            >
+              Logout
+            </button>
+          )}
           {me && me !== profile.username && (
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 onClick={() => void message()}
                 disabled={opening}
-                className="rounded-full border border-[#d7b5a0]/30 px-4 py-2 text-sm text-[#ead4c8] disabled:opacity-50"
+                className="rounded-full border border-[#d7b5a0]/30 px-4 py-1.5 text-sm text-[#ead4c8] disabled:opacity-50"
               >
                 {opening ? "Opening…" : "Message"}
               </button>
               <button
                 type="button"
                 onClick={() => void toggleFollow()}
-                className="rounded-full bg-[#70402d] px-4 py-2 text-sm text-[#ead4c8]"
+                className="rounded-full bg-[#70402d] px-4 py-1.5 text-sm text-[#ead4c8]"
               >
                 {profile.isFollowing ? "Following" : "Follow"}
               </button>
             </div>
           )}
-          {mine && (
-            <button
-              type="button"
-              onClick={logout}
-              className="shrink-0 rounded-full border border-[#d7b5a0]/30 px-4 py-2 text-sm text-[#ead4c8]"
-            >
-              Logout
-            </button>
-          )}
         </div>
+        <h1 className="mt-2 font-serif text-5xl text-[#D4C3BC]">{profile.username}</h1>
         {mine && email && <p className="mt-2 text-sm text-[#c9a993]">{email}</p>}
         <p className="mt-3 text-sm text-[#c9a993]">
           {profile.followers} {profile.followers === 1 ? "follower" : "followers"} · {profile.following} following
