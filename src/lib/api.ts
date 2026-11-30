@@ -253,6 +253,23 @@ export async function uploadImage(file: File) {
   return readJson<{ imageUrl: string }>(res);
 }
 
+export async function getMyContributions(): Promise<Contribution[]> {
+  const res = await fetch(`${API_URL}/contributions/mine`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  return readJson<Contribution[]>(res);
+}
+
+export async function submitDraft(id: string) {
+  const res = await fetch(`${API_URL}/contributions/mine/${id}`, {
+    method: "PATCH",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ status: "pending" }),
+  });
+  return readJson<Contribution>(res);
+}
+
 export async function createAlbum(album: Record<string, unknown>) {
   const res = await fetch(`${API_URL}/albums`, {
     method: "POST",

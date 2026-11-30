@@ -15,11 +15,11 @@ export default function ContributeArchive() {
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function send(nextStatus: "draft" | "pending") {
     setStatus("");
     setIsSubmitting(true);
     const formData = new FormData();
+    formData.append("status", nextStatus);
     formData.append("submissionType", submissionType);
     formData.append("title", title);
     formData.append("artistOrigin", artistOrigin);
@@ -29,16 +29,23 @@ export default function ContributeArchive() {
 
     try {
       await submitContribution(formData);
-      setStatus("Contribution submitted for curator review.");
-      setTitle("");
-      setArtistOrigin("");
-      setHistoricalContext("");
-      setFile(null);
+      setStatus(nextStatus === "draft" ? "Draft saved." : "Contribution submitted for curator review.");
+      if (nextStatus === "pending") {
+        setTitle("");
+        setArtistOrigin("");
+        setHistoricalContext("");
+        setFile(null);
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Submission failed");
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send("pending");
   }
 
   return (
@@ -155,13 +162,23 @@ export default function ContributeArchive() {
               {status}
             </p>
           )}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="mt-8 w-full rounded-full bg-[#70402d] py-3 text-sm font-medium text-[#ead4c8] transition hover:bg-[#8a4930] disabled:opacity-50"
-          >
-            {isSubmitting ? "Submitting..." : "Submit for review"}
-          </button>
+          <div className="mt-8 flex gap-2">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void send("draft")}
+              className="flex-1 rounded-full border border-[#d7b5a0]/30 py-3 text-sm text-[#ead4c8] disabled:opacity-50"
+            >
+              Save draft
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="flex-1 rounded-full bg-[#70402d] py-3 text-sm font-medium text-[#ead4c8] transition hover:bg-[#8a4930] disabled:opacity-50"
+            >
+              {isSubmitting ? "Saving..." : "Submit for review"}
+            </button>
+          </div>
         </form>
         <p className="mt-4 text-sm leading-relaxed text-[#c9a993]">
           Include the region and date when you know them. Everything stays pending until a curator publishes it.

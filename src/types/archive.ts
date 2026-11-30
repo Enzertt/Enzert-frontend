@@ -34,6 +34,6 @@ export type Contribution = {
   scaleQenet?: string;
   historicalContext: string;
   fileUrl?: string;
-  status: "pending" | "approved" | "rejected";
+  status: "draft" | "pending" | "approved" | "rejected";
   createdAt?: string;
 };

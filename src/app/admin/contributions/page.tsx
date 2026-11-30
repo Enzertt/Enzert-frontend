@@ -44,7 +44,9 @@ export default function ReviewContributionsPage() {
   }
 
   const pending = contributions.filter((item) => item.status === "pending");
-  const reviewed = contributions.filter((item) => item.status !== "pending");
+  const reviewed = contributions.filter(
+    (item) => item.status === "approved" || item.status === "rejected",
+  );
 
   return (
     <main className="min-h-screen bg-[#110D0C] px-5 pb-16 pt-6 text-[#ead4c8]">

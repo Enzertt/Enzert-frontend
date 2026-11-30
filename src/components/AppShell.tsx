@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useState } from "react";
 import {
   ChevronLeft,
   Compass,
+  FolderOpen,
   Home,
   Library,
   ListMusic,
@@ -35,6 +36,13 @@ const links = [
   { href: "/explore", label: "Explore", icon: Compass },
   { href: "/archive", label: "Archive", icon: Library },
   { href: "/contribute", label: "Contribute", icon: Plus },
+];
+
+const phoneLinks = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/explore", label: "Explore", icon: Compass },
+  { href: "/archive", label: "Archive", icon: Library },
+  { href: "/submissions", label: "Mine", icon: FolderOpen },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -154,6 +162,19 @@ export default function AppShell({
                 New album
               </Link>
             </>
+          )}
+          {user && (
+            <Link
+              href="/submissions"
+              className={`mt-3 flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
+                isActive(pathname, "/submissions")
+                  ? "bg-[#3a241c] text-[#ead4c8]"
+                  : "text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
+              }`}
+            >
+              <FolderOpen size={18} />
+              My submissions
+            </Link>
           )}
         </nav>
         <div className="border-t border-[#d7b5a0]/15 pt-3">
@@ -381,7 +402,7 @@ export default function AppShell({
       )}
 
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-[#d7b5a0]/20 bg-[#120e0c] text-[10px] uppercase tracking-[0.12em] text-[#c9a993] md:hidden">
-        {links.map((link) => {
+        {phoneLinks.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.href);
           return (
