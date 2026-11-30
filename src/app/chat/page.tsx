@@ -11,12 +11,16 @@ import {
   ChatRoom,
   ChatSearch,
   createChatRoom,
+  deleteChatMessage,
+  forwardChatMessage,
   getChatMessages,
   getChatRooms,
   joinChatRoom,
   openDirectMessage,
+  pinChatMessage,
   searchChat,
   sendChatMessage,
+  updateChatMessage,
 } from "@/lib/api";
 
 function roomLabel(room: ChatRoom, me: string) {
@@ -154,6 +158,10 @@ function Chat() {
   const [roomName, setRoomName] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [menuId, setMenuId] = useState("");
+  const [reply, setReply] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
 
@@ -308,12 +316,61 @@ function Chat() {
     const body = text.trim();
     if (!activeId || !body) return;
     try {
-      const message = await sendChatMessage(activeId, body);
-      setMessages((current) => [...current, message]);
+      if (editing) {
+        const updated = await updateChatMessage(activeId, editing._id, body);
+        setMessages((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+        setEditing(null);
+      } else {
+        const message = await sendChatMessage(activeId, body, reply?._id);
+        setMessages((current) => [...current, message]);
+        setReply(null);
+      }
       setText("");
       if (composer.current) composer.current.style.height = "auto";
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : "Could not send");
+    }
+  }
+
+  async function copyMessage(message: ChatMessage) {
+    await navigator.clipboard.writeText(message.text);
+    setMenuId("");
+  }
+
+  async function removeMessage(message: ChatMessage) {
+    if (!activeId) return;
+    try {
+      await deleteChatMessage(activeId, message._id);
+      setMessages((current) => current.filter((item) => item._id !== message._id));
+      setMenuId("");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Could not delete the message");
+    }
+  }
+
+  async function togglePin(message: ChatMessage) {
+    if (!activeId) return;
+    try {
+      const updated = await pinChatMessage(activeId, message._id);
+      setMessages((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+      setMenuId("");
+    } catch (pinError) {
+      setError(pinError instanceof Error ? pinError.message : "Could not pin the message");
+    }
+  }
+
+  async function forwardTo(destinationId: string) {
+    if (!activeId || !forwarding) return;
+    try {
+      await forwardChatMessage(activeId, forwarding._id, destinationId);
+      setForwarding(null);
+      setMenuId("");
+      if (destinationId === activeId) {
+        const loaded = await getChatMessages(activeId);
+        setMessages(loaded);
+      }
+    } catch (forwardError) {
+      setError(forwardError instanceof Error ? forwardError.message : "Could not forward the message");
     }
   }
 
@@ -495,6 +552,17 @@ function Chat() {
                 <PeopleSearch placeholder="Search a person to add" onPick={(username) => void invite(username)} />
               </div>
             )}
+            {messages.some((message) => message.pinned) && (
+              <div className="border-b border-[#d7b5a0]/15 px-4 py-2">
+                {messages
+                  .filter((message) => message.pinned)
+                  .map((message) => (
+                    <p key={message._id} className="truncate text-xs text-[#c9a993]">
+                      <span className="text-[#ead4c8]">Pinned</span> · {message.author?.username}: {message.text}
+                    </p>
+                  ))}
+              </div>
+            )}
             <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-8">
               {messages.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center text-center">
@@ -523,7 +591,7 @@ function Chat() {
                             <Avatar name={name} className="h-10 w-10 text-sm" />
                           </Link>
                         )}
-                        <div className="min-w-0">
+                        <div className="relative min-w-0">
                           {!grouped && (
                             <div className="flex items-baseline gap-2">
                               <Link
@@ -535,9 +603,71 @@ function Chat() {
                               <span className="text-[11px] text-[#8b6d5e]">{clockTime(message.createdAt)}</span>
                             </div>
                           )}
-                          <p className="mt-0.5 whitespace-pre-wrap text-[15px] leading-6 text-[#ead4c8]">
-                            {message.text}
-                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMenuId((current) => (current === message._id ? "" : message._id));
+                              setForwarding(null);
+                            }}
+                            className="mt-0.5 block w-full rounded-md px-1 py-0.5 text-left hover:bg-[#241812]"
+                          >
+                            {message.replyTo && (
+                              <span className="mb-1 block border-l-2 border-[#8a4930] pl-2 text-xs text-[#c9a993]">
+                                {message.replyTo.author?.username || "Archivist"}: {message.replyTo.text}
+                              </span>
+                            )}
+                            {message.forwarded && (
+                              <span className="mb-1 block text-[11px] uppercase tracking-[0.12em] text-[#8b6d5e]">
+                                Forwarded
+                              </span>
+                            )}
+                            <span className="whitespace-pre-wrap text-[15px] leading-6 text-[#ead4c8]">{message.text}</span>
+                            {message.editedAt && <span className="ml-2 text-[11px] text-[#8b6d5e]">edited</span>}
+                          </button>
+                          {menuId === message._id && (
+                            <div className="absolute left-0 z-10 mt-1 flex max-w-full flex-wrap gap-1 rounded-xl border border-[#d7b5a0]/25 bg-[#171311] p-1">
+                              {(
+                                [
+                                  ["Reply", () => { setReply(message); setEditing(null); setMenuId(""); composer.current?.focus(); }],
+                                  ["Copy", () => void copyMessage(message)],
+                                  ["Forward", () => setForwarding(message)],
+                                  [message.pinned ? "Unpin" : "Pin", () => void togglePin(message)],
+                                  ...(name === me
+                                    ? [
+                                        ["Edit", () => { setEditing(message); setReply(null); setText(message.text); setMenuId(""); composer.current?.focus(); }] as const,
+                                        ["Delete", () => void removeMessage(message)] as const,
+                                      ]
+                                    : []),
+                                ] as const
+                              ).map(([label, action]) => (
+                                <button
+                                  key={label}
+                                  type="button"
+                                  onClick={() => action()}
+                                  className="rounded-full px-3 py-1 text-xs text-[#ead4c8] hover:bg-[#70402d]"
+                                >
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {forwarding?._id === message._id && (
+                            <ul className="absolute left-0 z-10 mt-12 max-h-40 w-56 overflow-y-auto rounded-xl border border-[#d7b5a0]/25 bg-[#171311] py-1">
+                              {rooms
+                                .filter((room) => room._id !== activeId)
+                                .map((room) => (
+                                  <li key={room._id}>
+                                    <button
+                                      type="button"
+                                      onClick={() => void forwardTo(room._id)}
+                                      className="block w-full px-3 py-2 text-left text-sm text-[#ead4c8] hover:bg-[#241812]"
+                                    >
+                                      {roomLabel(room, me)}
+                                    </button>
+                                  </li>
+                                ))}
+                            </ul>
+                          )}
                         </div>
                       </li>
                     );
@@ -546,6 +676,23 @@ function Chat() {
               )}
             </div>
             <form onSubmit={send} className="border-t border-[#d7b5a0]/15 bg-[#120e0c] px-3 py-3 md:px-5">
+              {(reply || editing) && (
+                <div className="mx-auto mb-2 flex max-w-2xl items-center justify-between gap-3 text-xs text-[#c9a993]">
+                  <span className="min-w-0 truncate">
+                    {editing ? "Editing your message" : `Reply to ${reply?.author?.username || "Archivist"}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReply(null);
+                      setEditing(null);
+                    }}
+                    className="text-[#ead4c8]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
               {error && <p className="mb-2 text-sm text-[#efb19d]">{error}</p>}
               <div className="mx-auto flex max-w-2xl items-end gap-2 rounded-2xl border border-[#d7b5a0]/25 bg-[#0c0908] px-3 py-1.5">
                 <textarea
@@ -599,9 +746,6 @@ function Chat() {
                 <X size={16} />
               </button>
             </div>
-            <p className="mt-3 text-sm text-[#c9a993]">
-              To message someone or join a room, search by their name above. This is only for a room you want to start.
-            </p>
             <form onSubmit={makeRoom} className="mt-5">
               <p className="text-xs uppercase tracking-[0.14em] text-[#9d7666]">Your own room</p>
               <input

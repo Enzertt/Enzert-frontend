@@ -25,7 +25,8 @@ function Profile() {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const [submissions, setSubmissions] = useState<Contribution[]>([]);
-  const [filter, setFilter] = useState<"draft" | "pending" | "approved" | "rejected">("pending");
+  const [filter, setFilter] = useState<"draft" | "pending" | "approved" | "rejected">("draft");
+  const [openId, setOpenId] = useState("");
 
   useEffect(() => {
     const stored = localStorage.getItem("user");
@@ -162,19 +163,51 @@ function Profile() {
               {submissions
                 .filter((item) => item.status === filter)
                 .map((item) => (
-                  <li key={item._id} className="flex items-center justify-between gap-3 py-3">
-                    <span>
-                      <span className="block text-sm text-[#ead4c8]">{item.title}</span>
-                      <span className="block text-xs capitalize text-[#c9a993]">{item.submissionType}</span>
-                    </span>
-                    {item.status === "draft" && (
+                  <li key={item._id} className="py-3">
+                    <div className="flex items-center justify-between gap-3">
                       <button
                         type="button"
-                        onClick={() => void sendDraft(item._id)}
-                        className="rounded-full bg-[#70402d] px-3 py-1 text-xs text-[#ead4c8]"
+                        onClick={() => setOpenId((current) => (current === item._id ? "" : item._id))}
+                        className="min-w-0 text-left"
                       >
-                        Submit
+                        <span className="block text-sm text-[#ead4c8]">{item.title}</span>
+                        <span className="block text-xs capitalize text-[#c9a993]">{item.submissionType}</span>
                       </button>
+                      {item.status === "draft" && (
+                        <button
+                          type="button"
+                          onClick={() => void sendDraft(item._id)}
+                          className="rounded-full bg-[#70402d] px-3 py-1 text-xs text-[#ead4c8]"
+                        >
+                          Submit
+                        </button>
+                      )}
+                    </div>
+                    {openId === item._id && (
+                      <div className="mt-3 space-y-2 text-sm text-[#c9a993]">
+                        {item.artistOrigin && <p>Artist: <span className="text-[#ead4c8]">{item.artistOrigin}</span></p>}
+                        {item.scaleQenet && <p>Scale: <span className="text-[#ead4c8]">{item.scaleQenet}</span></p>}
+                        {item.historicalContext && <p className="whitespace-pre-wrap text-[#ead4c8]">{item.historicalContext}</p>}
+                        {item.coverUrl && (
+                          <img src={item.coverUrl} alt="" className="h-28 w-28 rounded object-cover" />
+                        )}
+                        {item.tracks && item.tracks.length > 0 && (
+                          <ul className="space-y-1">
+                            {item.tracks.map((track) => (
+                              <li key={track.audioUrl}>
+                                <a href={track.audioUrl} className="text-[#ead4c8] underline" target="_blank" rel="noreferrer">
+                                  {track.title || "Track"}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {item.fileUrl && (
+                          <a href={item.fileUrl} className="text-[#ead4c8] underline" target="_blank" rel="noreferrer">
+                            Open file
+                          </a>
+                        )}
+                      </div>
                     )}
                   </li>
                 ))}

@@ -337,6 +337,10 @@ export type ChatMessage = {
   text: string;
   createdAt: string;
   author: ChatMember;
+  replyTo?: { _id: string; text: string; author?: { username?: string } } | null;
+  forwarded?: boolean;
+  pinned?: boolean;
+  editedAt?: string;
 };
 
 export type ChatSearch = {
@@ -400,11 +404,45 @@ export async function getChatMessages(roomId: string): Promise<ChatMessage[]> {
   return readJson<ChatMessage[]>(res);
 }
 
-export async function sendChatMessage(roomId: string, text: string) {
+export async function sendChatMessage(roomId: string, text: string, replyTo?: string) {
   const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages`, {
     method: "POST",
     headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ text, replyTo }),
+  });
+  return readJson<ChatMessage>(res);
+}
+
+export async function updateChatMessage(roomId: string, messageId: string, text: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages/${messageId}`, {
+    method: "PATCH",
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ text }),
+  });
+  return readJson<ChatMessage>(res);
+}
+
+export async function deleteChatMessage(roomId: string, messageId: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages/${messageId}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  return readJson(res);
+}
+
+export async function pinChatMessage(roomId: string, messageId: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages/${messageId}/pin`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  return readJson<ChatMessage>(res);
+}
+
+export async function forwardChatMessage(roomId: string, messageId: string, destinationId: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages/${messageId}/forward`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ roomId: destinationId }),
   });
   return readJson<ChatMessage>(res);
 }
