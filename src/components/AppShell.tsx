@@ -179,14 +179,24 @@ export default function AppShell({
         </nav>
         <div className="border-t border-[#d7b5a0]/15 pt-3">
           {user ? (
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
-            >
-              <LogOut size={18} />
-              Logout{user.username ? ` · ${user.username}` : ""}
-            </button>
+            <div className="space-y-1">
+              {user.username && (
+                <Link
+                  href={`/users/${encodeURIComponent(user.username)}`}
+                  className="block truncate rounded-md px-3 py-2 text-sm text-[#D4C3BC] hover:bg-[#241812] hover:underline"
+                >
+                  {user.username}
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
+              >
+                <LogOut size={18} />
+                Logout
+              </button>
+            </div>
           ) : (
             <Link
               href="/login"

@@ -270,6 +270,54 @@ export async function submitDraft(id: string) {
   return readJson<Contribution>(res);
 }
 
+export type ContributorRank = { username: string; count: number };
+
+export async function getTopContributors(): Promise<ContributorRank[]> {
+  const res = await fetch(`${API_URL}/users/top`, { cache: "no-store" });
+  const data = await res.json();
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getContributorOfTheWeek(): Promise<ContributorRank | null> {
+  const res = await fetch(`${API_URL}/users/week`, { cache: "no-store" });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data?.username ? data : null;
+}
+
+export type PublicProfile = {
+  username: string;
+  followers: number;
+  following: number;
+  isFollowing: boolean;
+  contributions: { _id: string; title: string; submissionType: string }[];
+};
+
+export async function getProfile(username: string): Promise<PublicProfile | null> {
+  const res = await fetch(`${API_URL}/users/${encodeURIComponent(username)}`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function followUser(username: string) {
+  const res = await fetch(`${API_URL}/users/${encodeURIComponent(username)}/follow`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  return readJson(res);
+}
+
+export async function unfollowUser(username: string) {
+  const res = await fetch(`${API_URL}/users/${encodeURIComponent(username)}/follow`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  return readJson(res);
+}
+
 export async function createAlbum(album: Record<string, unknown>) {
   const res = await fetch(`${API_URL}/albums`, {
     method: "POST",

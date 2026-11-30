@@ -6,7 +6,13 @@ import { Play } from "lucide-react";
 import { usePlayer } from "@/components/PlayerProvider";
 import AlbumCarousel from "@/components/AlbumCarousel";
 import { Album } from "@/types/album";
-import { getRecentAlbums, subscribeToJournal } from "@/lib/api";
+import {
+  ContributorRank,
+  getContributorOfTheWeek,
+  getRecentAlbums,
+  getTopContributors,
+  subscribeToJournal,
+} from "@/lib/api";
 
 type HeritageArchiveProps = {
   albums: Album[];
@@ -32,6 +38,8 @@ export default function HeritageArchive({
   const [subscribed, setSubscribed] = useState(false);
   const [subscribeError, setSubscribeError] = useState("");
   const [recentAlbums, setRecentAlbums] = useState<Album[]>([]);
+  const [topContributors, setTopContributors] = useState<ContributorRank[]>([]);
+  const [weekContributor, setWeekContributor] = useState<ContributorRank | null>(null);
   const [greeting, setGreeting] = useState("Welcome back");
 
   useEffect(() => {
@@ -42,6 +50,8 @@ export default function HeritageArchive({
     if (localStorage.getItem("token")) {
       void getRecentAlbums().then(setRecentAlbums);
     }
+    void getTopContributors().then(setTopContributors);
+    void getContributorOfTheWeek().then(setWeekContributor);
   }, []);
 
   async function handleSubscribe(event: React.FormEvent<HTMLFormElement>) {
@@ -105,6 +115,37 @@ export default function HeritageArchive({
             ))}
           </div>
         )}
+      </section>
+
+      <section className="mt-10 grid gap-3 md:grid-cols-[220px_1fr]">
+        <div className="rounded-md bg-[#241812] p-4">
+          <h2 className="text-sm font-bold text-[#ead4c8]">Contributor of the week</h2>
+          {weekContributor ? (
+            <Link href={`/users/${encodeURIComponent(weekContributor.username)}`} className="mt-2 block hover:underline">
+              <span className="block text-[#D4C3BC]">{weekContributor.username}</span>
+              <span className="text-xs text-[#c9a993]">{weekContributor.count} approved</span>
+            </Link>
+          ) : (
+            <p className="mt-2 text-sm text-[#c9a993]">No approvals this week yet.</p>
+          )}
+        </div>
+        <div className="rounded-md bg-[#241812] p-4">
+          <h2 className="text-sm font-bold text-[#ead4c8]">Top contributors</h2>
+          {topContributors.length === 0 ? (
+            <p className="mt-2 text-sm text-[#c9a993]">Approved submissions will rank people here.</p>
+          ) : (
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              {topContributors.map((person) => (
+                <li key={person.username}>
+                  <Link href={`/users/${encodeURIComponent(person.username)}`} className="flex justify-between text-sm hover:underline">
+                    <span className="text-[#ead4c8]">{person.username}</span>
+                    <span className="text-[#c9a993]">{person.count}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="mt-10">
