@@ -1,8 +1,86 @@
 "use client";
 
 import { DragEvent, FormEvent, useState } from "react";
-import { CheckCircle2, Upload } from "lucide-react";
+import { CheckCircle2, Plus, Upload } from "lucide-react";
+import BrownMenu from "@/components/BrownMenu";
 import { submitContribution } from "@/lib/api";
+
+const scales = [
+  "Tizita (Nostalgia)",
+  "Tizita minor",
+  "Bati",
+  "Bati minor",
+  "Ambassel",
+  "Anchi-Hoye",
+  "Ge'ez",
+  "Ezel",
+  "Araray",
+  "Major",
+  "Natural minor",
+  "Harmonic minor",
+  "Melodic minor",
+  "Major pentatonic",
+  "Minor pentatonic",
+  "Blues",
+  "Dorian",
+  "Mixolydian",
+  "Not known",
+];
+
+type TrackDraft = { id: string; title: string; file: File | null };
+
+function newTrack(): TrackDraft {
+  return { id: crypto.randomUUID(), title: "", file: null };
+}
+
+function FileBox({
+  label,
+  hint,
+  empty,
+  accept,
+  fileName,
+  onFile,
+}: {
+  label: string;
+  hint: string;
+  empty: string;
+  accept: string;
+  fileName: string;
+  onFile: (file: File | null) => void;
+}) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  return (
+    <label
+      className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]"
+      onDragOver={(event: DragEvent<HTMLLabelElement>) => {
+        event.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(event: DragEvent<HTMLLabelElement>) => {
+        event.preventDefault();
+        setIsDragging(false);
+        onFile(event.dataTransfer.files?.[0] ?? null);
+      }}
+    >
+      {label}
+      <input
+        type="file"
+        accept={accept}
+        onChange={(event) => onFile(event.target.files?.[0] ?? null)}
+        className="sr-only"
+      />
+      <span
+        className={`mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center border border-dashed bg-[#171311] px-5 text-center text-sm normal-case tracking-normal text-[#b98d7a] transition hover:border-[#d7b5a0] ${isDragging ? "border-[#d7b5a0]" : "border-[#d7b5a0]/35"}`}
+      >
+        <Upload size={24} className="mb-2 text-[#c98f72]" />
+        {fileName || empty}
+        <small className="mt-2 text-[9px] uppercase tracking-[0.12em] text-[#72594d]">{hint}</small>
+      </span>
+    </label>
+  );
+}
 
 export default function ContributeArchive() {
   const [submissionType, setSubmissionType] = useState("song");
@@ -11,7 +89,9 @@ export default function ContributeArchive() {
   const [scaleQenet, setScaleQenet] = useState("Tizita (Nostalgia)");
   const [historicalContext, setHistoricalContext] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [audio, setAudio] = useState<File | null>(null);
+  const [cover, setCover] = useState<File | null>(null);
+  const [tracks, setTracks] = useState<TrackDraft[]>([newTrack()]);
   const [status, setStatus] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -25,7 +105,31 @@ export default function ContributeArchive() {
     formData.append("artistOrigin", artistOrigin);
     formData.append("scaleQenet", scaleQenet);
     formData.append("historicalContext", historicalContext);
-    if (file) formData.append("file", file);
+    if (nextStatus === "pending" && submissionType === "song" && !audio) {
+      setStatus("Add the music file");
+      setIsSubmitting(false);
+      return;
+    }
+    if (
+      nextStatus === "pending" &&
+      submissionType === "album" &&
+      (tracks.length === 0 || tracks.some((track) => !track.title.trim() || !track.file))
+    ) {
+      setStatus("Each track needs a title and a music file");
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (submissionType === "story" && file) formData.append("file", file);
+    if (submissionType === "song" && audio) formData.append("audio", audio);
+    if (cover && submissionType !== "story") formData.append("cover", cover);
+    if (submissionType === "album") {
+      const ready = tracks.filter((track) => track.title.trim() && track.file);
+      formData.append("trackTitles", JSON.stringify(ready.map((track) => track.title.trim())));
+      ready.forEach((track) => {
+        if (track.file) formData.append("tracks", track.file);
+      });
+    }
 
     try {
       await submitContribution(formData);
@@ -35,6 +139,9 @@ export default function ContributeArchive() {
         setArtistOrigin("");
         setHistoricalContext("");
         setFile(null);
+        setAudio(null);
+        setCover(null);
+        setTracks([newTrack()]);
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Submission failed");
@@ -97,20 +204,16 @@ export default function ContributeArchive() {
               />
             </label>
           </div>
-          <label className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
+          <div className="mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
             Scale / Qenet
-            <select
+            <BrownMenu
+              label="Scale / Qenet"
               value={scaleQenet}
-              onChange={(event) => setScaleQenet(event.target.value)}
-              className="mt-3 w-full border border-[#d7b5a0]/25 bg-[#120e0c] px-4 py-3 text-sm normal-case tracking-normal text-[#ead4c8] outline-none"
-            >
-              <option>Tizita (Nostalgia)</option>
-              <option>Bati</option>
-              <option>Ambassel</option>
-              <option>Anchi-Hoye</option>
-              <option>Not known</option>
-            </select>
-          </label>
+              options={scales}
+              onChange={setScaleQenet}
+              variant="field"
+            />
+          </div>
           <label className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">
             Historical context
             <textarea
@@ -122,38 +225,95 @@ export default function ContributeArchive() {
               className="mt-3 w-full resize-y border border-[#d7b5a0]/25 bg-[#120e0c] px-4 py-3 text-sm normal-case tracking-normal text-[#ead4c8] outline-none placeholder:text-[#72594d]"
             />
           </label>
-          <label
-            className="mt-6 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]"
-            onDragOver={(event: DragEvent<HTMLLabelElement>) => {
-              event.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(event: DragEvent<HTMLLabelElement>) => {
-              event.preventDefault();
-              setIsDragging(false);
-              setFile(event.dataTransfer.files?.[0] ?? null);
-            }}
-          >
-            Upload folio / artwork
-            <input
-              type="file"
+          {submissionType === "story" ? (
+            <FileBox
+              label="Oral history file"
+              hint="PDF, image, or audio, up to 50MB"
+              empty="Add the recording or scan"
               accept="audio/*,image/*,.pdf"
-              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="sr-only"
+              fileName={file?.name || ""}
+              onFile={setFile}
             />
-            <span
-              className={`mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center border border-dashed bg-[#171311] px-5 text-center text-sm text-[#b98d7a] transition hover:border-[#d7b5a0] ${isDragging ? "border-[#d7b5a0]" : "border-[#d7b5a0]/35"}`}
-            >
-              <Upload size={24} className="mb-2 text-[#c98f72]" />
-              {file
-                ? file.name
-                : "Click to select or drag and drop parchment scans"}
-              <small className="mt-2 text-[9px] uppercase tracking-[0.12em] text-[#72594d]">
-                PDF, JPG, or WAV up to 50MB
-              </small>
-            </span>
-          </label>
+          ) : (
+            <>
+              <FileBox
+                label={submissionType === "song" ? "Music" : "Cover"}
+                hint={submissionType === "song" ? "MP3, WAV, or another audio file, up to 50MB" : "JPG or PNG, optional"}
+                empty={submissionType === "song" ? "Add the song" : "Add a cover image"}
+                accept={submissionType === "song" ? "audio/*" : "image/*"}
+                fileName={(submissionType === "song" ? audio : cover)?.name || ""}
+                onFile={submissionType === "song" ? setAudio : setCover}
+              />
+              {submissionType === "song" && (
+                <FileBox
+                  label="Cover"
+                  hint="JPG or PNG, optional"
+                  empty="Add a cover image"
+                  accept="image/*"
+                  fileName={cover?.name || ""}
+                  onFile={setCover}
+                />
+              )}
+              {submissionType === "album" && (
+                <div className="mt-6">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d09f8a]">Tracks</p>
+                  <div className="mt-3 space-y-3">
+                    {tracks.map((track, index) => (
+                      <div key={track.id} className="border border-[#d7b5a0]/25 bg-[#120e0c] p-3">
+                        <input
+                          value={track.title}
+                          onChange={(event) =>
+                            setTracks((current) =>
+                              current.map((item) =>
+                                item.id === track.id ? { ...item, title: event.target.value } : item,
+                              ),
+                            )
+                          }
+                          placeholder={`Track ${index + 1} title`}
+                          className="w-full bg-transparent text-sm normal-case tracking-normal text-[#ead4c8] outline-none placeholder:text-[#72594d]"
+                        />
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <label className="cursor-pointer text-sm normal-case tracking-normal text-[#c9a993]">
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              onChange={(event) => {
+                                const nextFile = event.target.files?.[0] ?? null;
+                                setTracks((current) =>
+                                  current.map((item) =>
+                                    item.id === track.id ? { ...item, file: nextFile } : item,
+                                  ),
+                                );
+                              }}
+                              className="sr-only"
+                            />
+                            {track.file ? track.file.name : "Add music"}
+                          </label>
+                          {tracks.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => setTracks((current) => current.filter((item) => item.id !== track.id))}
+                              className="text-xs text-[#c9a993]"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTracks((current) => [...current, newTrack()])}
+                    className="mt-3 flex items-center gap-2 text-sm text-[#ead4c8]"
+                  >
+                    <Plus size={16} />
+                    Add track
+                  </button>
+                </div>
+              )}
+            </>
+          )}
           {status && (
             <p
               className={`mt-6 flex items-center gap-2 border p-4 text-sm ${status.includes("submitted") ? "border-[#7d9b70] text-[#b8d5a7]" : "border-[#a45f4c] text-[#efb19d]"}`}

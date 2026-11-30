@@ -34,6 +34,8 @@ export type Contribution = {
   scaleQenet?: string;
   historicalContext: string;
   fileUrl?: string;
+  coverUrl?: string;
+  tracks?: { title: string; audioUrl: string }[];
   status: "draft" | "pending" | "approved" | "rejected";
   createdAt?: string;
 };

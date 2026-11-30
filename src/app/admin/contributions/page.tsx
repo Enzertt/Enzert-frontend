@@ -74,6 +74,22 @@ export default function ReviewContributionsPage() {
               <p className="mt-1 text-sm italic text-[#d09f8a]">{item.artistOrigin}</p>
               {item.scaleQenet && <p className="mt-2 text-xs text-[#b98d7a]">{item.scaleQenet}</p>}
               <p className="mt-3 text-sm leading-relaxed text-[#e0c0b0]">{item.historicalContext}</p>
+              {item.coverUrl && (
+                <a href={item.coverUrl} className="mt-3 inline-block text-xs text-[#D4C3BC] underline" target="_blank" rel="noreferrer">
+                  Open cover
+                </a>
+              )}
+              {item.tracks && item.tracks.length > 0 && (
+                <ul className="mt-3 space-y-1">
+                  {item.tracks.map((track) => (
+                    <li key={track.audioUrl}>
+                      <a href={track.audioUrl} className="text-xs text-[#D4C3BC] underline" target="_blank" rel="noreferrer">
+                        {track.title || "Track"}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {item.fileUrl && (
                 <a href={item.fileUrl} className="mt-3 inline-block text-xs text-[#D4C3BC] underline" target="_blank" rel="noreferrer">
                   Open uploaded file

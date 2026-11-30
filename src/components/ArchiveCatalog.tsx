@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Play, Search } from "lucide-react";
+import BrownMenu from "@/components/BrownMenu";
 import { usePlayer } from "@/components/PlayerProvider";
 import { Album } from "@/types/album";
 import { ArtistSummary, Story } from "@/types/archive";
@@ -135,36 +136,27 @@ export default function ArchiveCatalog({
         </form>
         {searchError && <p className="mt-2 text-sm text-[#efb19d]">{searchError}</p>}
 
-        <div className="mt-4 flex items-center gap-2 overflow-x-auto">
-          {views.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setView(item.id)}
-              className={`shrink-0 rounded-full px-3 py-1 text-sm ${
-                view === item.id
-                  ? "bg-[#70402d] text-[#ead4c8]"
-                  : "bg-[#241812] text-[#c9a993]"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <label className="ml-auto flex shrink-0 items-center gap-2 text-xs text-[#c9a993]">
-            Genre
-            <select
-              value={genre}
-              onChange={(event) => setGenre(event.target.value)}
-              aria-label="Genre"
-              className="rounded-full border border-[#d7b5a0]/25 bg-[#120e0c] px-3 py-1 text-sm text-[#ead4c8] outline-none"
-            >
-              {genres.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="mt-4 flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+            {views.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setView(item.id)}
+                className={`shrink-0 rounded-full px-3 py-1 text-sm ${
+                  view === item.id
+                    ? "bg-[#70402d] text-[#ead4c8]"
+                    : "bg-[#241812] text-[#c9a993]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 text-xs text-[#c9a993]">
+            <span>Genre</span>
+            <BrownMenu label="Genre" value={genre} options={genres} onChange={setGenre} />
+          </div>
         </div>
 
         {view === "records" && (
