@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -15,8 +17,28 @@ export default function Hero() {
     return () => window.clearTimeout(timeoutId);
   }, []);
 
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const update = (visible: boolean) => {
+      setAnimate(visible && document.visibilityState === "visible");
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => update(entry.isIntersecting),
+      { threshold: 0.2 },
+    );
+    observer.observe(section);
+    const onVisibility = () => update(section.getBoundingClientRect().top < window.innerHeight);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
   return (
-    <section className="relative h-dvh overflow-hidden bg-[#110D0C]">
+    <section ref={sectionRef} className="relative h-dvh overflow-hidden bg-[#110D0C]">
       {/* Overlay */}
       <div className="absolute inset-0 bg-[#110D0C]/75" />
 
@@ -25,37 +47,37 @@ export default function Hero() {
         <img
           src="/instruments/krarf.png"
           alt=""
-          className="absolute w-80 opacity-25 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 zoom-pulse"
+          className={`absolute w-80 opacity-25 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 ${animate ? "zoom-pulse" : ""}`}
         />
 
         <img
           src="/instruments/kebero.png"
           alt=""
-          className="absolute w-56 opacity-20 left-[20%] top-[25%] -rotate-12 zoom-pulse"
+          className={`absolute w-56 opacity-20 left-[20%] top-[25%] -rotate-12 ${animate ? "zoom-pulse" : ""}`}
         />
 
         <img
           src="/instruments/masenqo.png"
           alt=""
-          className="absolute w-48 opacity-20 right-[25%] top-[20%] rotate-12 zoom-pulse "
+          className={`absolute w-48 opacity-20 right-[25%] top-[20%] rotate-12 ${animate ? "zoom-pulse" : ""}`}
         />
 
         <img
           src="/instruments/masenqo2.png"
           alt=""
-          className="absolute w-40 opacity-50 left-[40%] bottom-[0%] -rotate-45 zoom-pulse"
+          className={`absolute w-40 opacity-50 left-[40%] bottom-[0%] -rotate-45 ${animate ? "zoom-pulse" : ""}`}
         />
 
         <img
           src="/instruments/guitar.png"
           alt=""
-          className="absolute w-52 opacity-20 right-[15%] bottom-[20%] rotate-12 zoom-pulse"
+          className={`absolute w-52 opacity-20 right-[15%] bottom-[20%] rotate-12 ${animate ? "zoom-pulse" : ""}`}
         />
 
         <img
           src="/instruments/saxaphone.png"
           alt=""
-          className="absolute w-36 opacity-45 left-[60%] top-[42%] zoom-pulse"
+          className={`absolute w-36 opacity-45 left-[60%] top-[42%] ${animate ? "zoom-pulse" : ""}`}
         />
       </div>
 

@@ -2,8 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { PlayerAlbum, usePlayer } from "@/components/PlayerProvider";
+import { PlayerAlbum, usePlayer, usePlayerClock } from "@/components/PlayerProvider";
 import { Clock, Pause, Play, Shuffle } from "lucide-react";
+
+function TrackLength({ active, fallback }: { active: boolean; fallback: string }) {
+  if (!active) {
+    return <span className="text-xs tabular-nums text-[#c9a993]">{fallback}</span>;
+  }
+  return <ActiveLength fallback={fallback} />;
+}
+
+function ActiveLength({ fallback }: { fallback: string }) {
+  const { duration } = usePlayerClock();
+  return (
+    <span className="text-xs tabular-nums text-[#c9a993]">
+      {duration ? formatTime(duration) : fallback}
+    </span>
+  );
+}
 
 function formatTime(time: number) {
   if (!time) return "0:00";
@@ -135,11 +151,7 @@ export default function AlbumPlayer({
                         </span>
                         <span className="block truncate text-xs text-[#c9a993]">{album.artist}</span>
                       </span>
-                      <span className="text-xs tabular-nums text-[#c9a993]">
-                        {current && player.duration
-                          ? formatTime(player.duration)
-                          : track.duration || "—"}
-                      </span>
+                      <TrackLength active={current} fallback={track.duration || "—"} />
                     </button>
                   </li>
                 );

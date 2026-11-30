@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { recordAlbumPlay } from "@/lib/api";
 import { Track } from "@/types/album";
 
@@ -12,12 +12,37 @@ export type PlayerAlbum = {
   tracks: Track[];
 };
 
+type PlayerClock = {
+  currentTime: number;
+  duration: number;
+};
+
+const initialClock: PlayerClock = { currentTime: 0, duration: 0 };
+let clock = initialClock;
+const clockListeners = new Set<() => void>();
+
+function setClock(next: Partial<PlayerClock>) {
+  const updated = { ...clock, ...next };
+  if (updated.currentTime === clock.currentTime && updated.duration === clock.duration) return;
+  clock = updated;
+  clockListeners.forEach((listener) => listener());
+}
+
+export function usePlayerClock() {
+  return useSyncExternalStore(
+    (listener) => {
+      clockListeners.add(listener);
+      return () => clockListeners.delete(listener);
+    },
+    () => clock,
+    () => initialClock,
+  );
+}
+
 type PlayerValue = {
   album: PlayerAlbum | null;
   trackIndex: number;
   isPlaying: boolean;
-  currentTime: number;
-  duration: number;
   volume: number;
   shuffle: boolean;
   repeat: boolean;
@@ -47,8 +72,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [album, setAlbum] = useState<PlayerAlbum | null>(null);
   const [trackIndex, setTrackIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
@@ -60,7 +83,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const safeIndex = Math.min(Math.max(index, 0), last);
     setAlbum({ ...nextAlbum, tracks: nextAlbum.tracks ?? [] });
     setTrackIndex(safeIndex);
-    setCurrentTime(0);
+    setClock({ currentTime: 0, duration: 0 });
     setIsPlaying(nextAlbum.tracks.length > 0);
     if (recordedAlbum.current !== nextAlbum._id) {
       recordedAlbum.current = nextAlbum._id;
@@ -106,7 +129,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   function seek(time: number) {
     if (audioRef.current) audioRef.current.currentTime = time;
-    setCurrentTime(time);
+    setClock({ currentTime: time });
   }
 
   useEffect(() => {
@@ -135,8 +158,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         album,
         trackIndex,
         isPlaying,
-        currentTime,
-        duration,
         volume,
         shuffle,
         repeat,
@@ -152,8 +173,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     >
       <audio
         ref={audioRef}
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
+        onTimeUpdate={(event) => setClock({ currentTime: event.currentTarget.currentTime })}
+        onLoadedMetadata={(event) => setClock({ duration: event.currentTarget.duration || 0 })}
         onEnded={next}
       />
       {children}

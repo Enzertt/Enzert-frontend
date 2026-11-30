@@ -23,7 +23,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { usePlayer } from "@/components/PlayerProvider";
+import { usePlayer, usePlayerClock } from "@/components/PlayerProvider";
 import { getRecentAlbums } from "@/lib/api";
 import { markLoggedIn, markLoggedOut } from "@/lib/session";
 import { Album } from "@/types/album";
@@ -48,6 +48,39 @@ function isActive(pathname: string, href: string) {
   const target = decodeURIComponent(href);
   if (target === "/") return path === "/";
   return path === target || path.startsWith(`${target}/`);
+}
+
+function SeekControl({ compact = false }: { compact?: boolean }) {
+  const player = usePlayer();
+  const { currentTime, duration } = usePlayerClock();
+  const played = duration ? (currentTime / duration) * 100 : 0;
+  return (
+    <div
+      className={
+        compact
+          ? "flex items-center gap-2 px-3 pt-2 md:hidden"
+          : "hidden w-full max-w-xl items-center gap-2 text-[11px] tabular-nums text-[#c9a993] md:flex"
+      }
+    >
+      <span className={compact ? "w-8 text-[10px] tabular-nums text-[#c9a993]" : "w-9 text-right"}>
+        {formatTime(currentTime)}
+      </span>
+      <input
+        aria-label="Seek through track"
+        type="range"
+        min="0"
+        max={duration || 0}
+        step="0.1"
+        value={currentTime}
+        onChange={(event) => player.seek(Number(event.target.value))}
+        className="seek-bar min-w-0 flex-1"
+        style={{ background: `linear-gradient(to right, #D4C3BC ${played}%, #3a241c ${played}%)` }}
+      />
+      <span className={compact ? "w-8 text-right text-[10px] tabular-nums text-[#c9a993]" : "w-9"}>
+        {formatTime(duration)}
+      </span>
+    </div>
+  );
 }
 
 function formatTime(time: number) {
@@ -79,10 +112,6 @@ export default function AppShell({
     pathname === "/reset-password";
   const track = player.album?.tracks[player.trackIndex];
   const showBar = Boolean(player.album && track);
-  const played = player.duration ? (player.currentTime / player.duration) * 100 : 0;
-  const seekStyle = {
-    background: `linear-gradient(to right, #D4C3BC ${played}%, #3a241c ${played}%)`,
-  };
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -291,25 +320,7 @@ export default function AppShell({
             </aside>
           )}
           <div className="fixed bottom-16 left-0 right-0 z-40 border-t border-[#d7b5a0]/20 bg-[#181210]/95 backdrop-blur md:bottom-0">
-            <div className="flex items-center gap-2 px-3 pt-2 md:hidden">
-              <span className="w-8 text-[10px] tabular-nums text-[#c9a993]">
-                {formatTime(player.currentTime)}
-              </span>
-              <input
-                aria-label="Seek through track"
-                type="range"
-                min="0"
-                max={player.duration || 0}
-                step="0.1"
-                value={player.currentTime}
-                onChange={(event) => player.seek(Number(event.target.value))}
-                className="seek-bar min-w-0 flex-1"
-                style={seekStyle}
-              />
-              <span className="w-8 text-right text-[10px] tabular-nums text-[#c9a993]">
-                {formatTime(player.duration)}
-              </span>
-            </div>
+            <SeekControl compact />
             <div className="grid h-[4.25rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 md:h-[5.25rem] md:grid-cols-[minmax(180px,1fr)_minmax(280px,1.5fr)_minmax(180px,1fr)] md:gap-4 md:px-4">
               <Link
                 href={`/albums/${player.album._id}?track=${player.trackIndex}`}
@@ -374,21 +385,7 @@ export default function AppShell({
                     <Repeat size={16} />
                   </button>
                 </div>
-                <div className="hidden w-full max-w-xl items-center gap-2 text-[11px] tabular-nums text-[#c9a993] md:flex">
-                  <span className="w-9 text-right">{formatTime(player.currentTime)}</span>
-                  <input
-                    aria-label="Seek through track"
-                    type="range"
-                    min="0"
-                    max={player.duration || 0}
-                    step="0.1"
-                    value={player.currentTime}
-                    onChange={(event) => player.seek(Number(event.target.value))}
-                    className="seek-bar min-w-0 flex-1"
-                    style={seekStyle}
-                  />
-                  <span className="w-9">{formatTime(player.duration)}</span>
-                </div>
+                <SeekControl />
               </div>
 
               <div className="hidden items-center justify-end gap-3 text-[#c9a993] md:flex">

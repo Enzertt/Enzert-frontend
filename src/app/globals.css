@@ -68,6 +68,12 @@
   animation: zoomPulse 5s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .zoom-pulse {
+    animation: none;
+  }
+}
+
 .play-btn {
   display: inline-flex;
   align-items: center;
