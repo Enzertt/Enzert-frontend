@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import {
   ChevronLeft,
+  Clock,
   Compass,
   FolderOpen,
   Home,
@@ -24,7 +25,9 @@ import {
   VolumeX,
 } from "lucide-react";
 import { usePlayer } from "@/components/PlayerProvider";
+import { getRecentAlbums } from "@/lib/api";
 import { markLoggedIn, markLoggedOut } from "@/lib/session";
+import { Album } from "@/types/album";
 
 type StoredUser = {
   username?: string;
@@ -42,6 +45,7 @@ const phoneLinks = [
   { href: "/", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Compass },
   { href: "/archive", label: "Archive", icon: Library },
+  { href: "/recent", label: "Recent", icon: Clock },
   { href: "/submissions", label: "Mine", icon: FolderOpen },
 ];
 
@@ -69,6 +73,7 @@ export default function AppShell({
   const searchParams = useSearchParams();
   const player = usePlayer();
   const [user, setUser] = useState<StoredUser | null>(null);
+  const [recentAlbums, setRecentAlbums] = useState<Album[]>([]);
   const [searchValue, setSearchValue] = useState("");
   const [queueOpen, setQueueOpen] = useState(false);
   const bare =
@@ -87,12 +92,14 @@ export default function AppShell({
     const timeoutId = window.setTimeout(() => {
       const storedUser = localStorage.getItem("user");
       setUser(storedUser ? (JSON.parse(storedUser) as StoredUser) : null);
-      if (
-        localStorage.getItem("token") &&
-        !document.cookie.includes("enzert_logged_in=1")
-      ) {
-        markLoggedIn();
-        router.refresh();
+      if (localStorage.getItem("token")) {
+        void getRecentAlbums().then(setRecentAlbums);
+        if (!document.cookie.includes("enzert_logged_in=1")) {
+          markLoggedIn();
+          router.refresh();
+        }
+      } else {
+        setRecentAlbums([]);
       }
     }, 0);
     return () => window.clearTimeout(timeoutId);
@@ -128,7 +135,7 @@ export default function AppShell({
             እንዝርት
           </span>
         </Link>
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="flex min-h-0 flex-1 flex-col gap-1">
           {links.map((link) => {
             const Icon = link.icon;
             const active = isActive(pathname, link.href);
@@ -164,17 +171,43 @@ export default function AppShell({
             </>
           )}
           {user && (
-            <Link
-              href="/submissions"
-              className={`mt-3 flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                isActive(pathname, "/submissions")
-                  ? "bg-[#3a241c] text-[#ead4c8]"
-                  : "text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
-              }`}
-            >
-              <FolderOpen size={18} />
-              My submissions
-            </Link>
+            <>
+              <Link
+                href="/submissions"
+                className={`mt-3 flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
+                  isActive(pathname, "/submissions")
+                    ? "bg-[#3a241c] text-[#ead4c8]"
+                    : "text-[#c9a993] hover:bg-[#241812] hover:text-[#ead4c8]"
+                }`}
+              >
+                <FolderOpen size={18} />
+                My submissions
+              </Link>
+              <div className="mt-4 flex min-h-0 flex-1 flex-col">
+                <p className="px-3 text-[11px] uppercase tracking-[0.14em] text-[#9d7666]">
+                  Recently played
+                </p>
+                <ul className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto">
+                  {recentAlbums.length === 0 && (
+                    <li className="px-3 text-xs text-[#8b6d5e]">Nothing played yet.</li>
+                  )}
+                  {recentAlbums.map((album) => (
+                    <li key={album._id}>
+                      <Link
+                        href={`/albums/${album._id}`}
+                        className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-[#241812]"
+                      >
+                        <img src={album.coverImage} alt="" className="h-8 w-8 rounded object-cover" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs text-[#ead4c8]">{album.title}</span>
+                          <span className="block truncate text-[11px] text-[#c9a993]">{album.artist}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </>
           )}
         </nav>
         <div className="border-t border-[#d7b5a0]/15 pt-3">
@@ -209,7 +242,7 @@ export default function AppShell({
         </div>
       </aside>
 
-      <div className={`md:pl-64 ${showBar ? "pb-48 md:pb-28" : "pb-20 md:pb-6"}`}>
+      <div className={`md:pl-64 ${showBar ? "pb-48 md:pb-28" : "pb-24 md:pb-6"}`}>
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[#d7b5a0]/15 bg-[#120e0c]/95 px-3 backdrop-blur md:px-5">
           <button
             type="button"
@@ -411,7 +444,7 @@ export default function AppShell({
         </>
       )}
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-[#d7b5a0]/20 bg-[#120e0c] text-[10px] uppercase tracking-[0.12em] text-[#c9a993] md:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-5 border-t border-[#d7b5a0]/20 bg-[#120e0c] text-[9px] uppercase tracking-[0.08em] text-[#c9a993] md:hidden">
         {phoneLinks.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.href);

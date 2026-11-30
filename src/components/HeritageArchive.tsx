@@ -78,7 +78,7 @@ export default function HeritageArchive({
       <section className="mt-6">
         <div className="mb-3 flex items-end justify-between">
           <h2 className="text-xl font-bold text-[#ead4c8]">Recently played</h2>
-          <Link href="/archive" className="text-sm text-[#c9a993] hover:underline">
+          <Link href="/recent" className="text-sm text-[#c9a993] hover:underline">
             Show all
           </Link>
         </div>
