@@ -318,6 +318,97 @@ export async function unfollowUser(username: string) {
   return readJson(res);
 }
 
+export type ChatMember = { _id: string; username: string };
+export type ChatPreview = {
+  text: string;
+  createdAt: string;
+  author?: { username: string };
+};
+export type ChatRoom = {
+  _id: string;
+  name: string;
+  kind: "general" | "group" | "dm";
+  members: ChatMember[];
+  updatedAt?: string;
+  lastMessage?: ChatPreview | null;
+};
+export type ChatMessage = {
+  _id: string;
+  text: string;
+  createdAt: string;
+  author: ChatMember;
+};
+
+export type ChatSearch = {
+  people: { username: string }[];
+  rooms: (ChatRoom & { joined?: boolean; createdBy?: string })[];
+};
+
+export async function searchChat(query: string): Promise<ChatSearch> {
+  const res = await fetch(`${API_URL}/chat/search?q=${encodeURIComponent(query)}`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  return readJson<ChatSearch>(res);
+}
+
+export async function joinChatRoom(roomId: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/join`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  return readJson<ChatRoom>(res);
+}
+
+export async function getChatRooms(): Promise<ChatRoom[]> {
+  const res = await fetch(`${API_URL}/chat/rooms`, { headers: authHeaders(), cache: "no-store" });
+  return readJson<ChatRoom[]>(res);
+}
+
+export async function createChatRoom(name: string, members: string[]) {
+  const res = await fetch(`${API_URL}/chat/rooms`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ name, members }),
+  });
+  return readJson<ChatRoom>(res);
+}
+
+export async function openDirectMessage(username: string) {
+  const res = await fetch(`${API_URL}/chat/dm`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ username }),
+  });
+  return readJson<ChatRoom>(res);
+}
+
+export async function addRoomMember(roomId: string, username: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/members`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ username }),
+  });
+  return readJson<ChatRoom>(res);
+}
+
+export async function getChatMessages(roomId: string): Promise<ChatMessage[]> {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages`, {
+    headers: authHeaders(),
+    cache: "no-store",
+  });
+  return readJson<ChatMessage[]>(res);
+}
+
+export async function sendChatMessage(roomId: string, text: string) {
+  const res = await fetch(`${API_URL}/chat/rooms/${roomId}/messages`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ text }),
+  });
+  return readJson<ChatMessage>(res);
+}
+
 export async function createAlbum(album: Record<string, unknown>) {
   const res = await fetch(`${API_URL}/albums`, {
     method: "POST",

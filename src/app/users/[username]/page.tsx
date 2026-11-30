@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import RequireAuth from "@/components/RequireAuth";
-import { followUser, getProfile, PublicProfile, unfollowUser } from "@/lib/api";
+import { followUser, getProfile, openDirectMessage, PublicProfile, unfollowUser } from "@/lib/api";
 
 function Profile() {
   const params = useParams<{ username: string }>();
+  const router = useRouter();
   const username = decodeURIComponent(params.username);
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [me, setMe] = useState("");
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -18,6 +20,19 @@ function Profile() {
     setMe(user?.username || "");
     void getProfile(username).then(setProfile);
   }, [username]);
+
+  async function message() {
+    if (!profile) return;
+    setOpening(true);
+    setError("");
+    try {
+      const room = await openDirectMessage(profile.username);
+      router.push(`/chat?room=${room._id}`);
+    } catch (messageError) {
+      setError(messageError instanceof Error ? messageError.message : "Could not open a message");
+      setOpening(false);
+    }
+  }
 
   async function toggleFollow() {
     if (!profile) return;
@@ -46,13 +61,23 @@ function Profile() {
         <div className="mt-2 flex items-end justify-between gap-3">
           <h1 className="font-serif text-5xl text-[#D4C3BC]">{profile.username}</h1>
           {me && me !== profile.username && (
-            <button
-              type="button"
-              onClick={() => void toggleFollow()}
-              className="rounded-full bg-[#70402d] px-4 py-2 text-sm text-[#ead4c8]"
-            >
-              {profile.isFollowing ? "Following" : "Follow"}
-            </button>
+            <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                onClick={() => void message()}
+                disabled={opening}
+                className="rounded-full border border-[#d7b5a0]/30 px-4 py-2 text-sm text-[#ead4c8] disabled:opacity-50"
+              >
+                {opening ? "Opening…" : "Message"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleFollow()}
+                className="rounded-full bg-[#70402d] px-4 py-2 text-sm text-[#ead4c8]"
+              >
+                {profile.isFollowing ? "Following" : "Follow"}
+              </button>
+            </div>
           )}
         </div>
         <p className="mt-3 text-sm text-[#c9a993]">
