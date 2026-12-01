@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Search, Send, SquarePen, UserPlus, X } from "lucide-react";
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowLeft, Copy, CornerUpLeft, Forward, Pencil, Pin, Search, Send, SquarePen, Trash2, UserPlus, X } from "lucide-react";
 import RequireAuth from "@/components/RequireAuth";
 import { usePlayer } from "@/components/PlayerProvider";
 import {
@@ -141,6 +142,163 @@ function Avatar({ name, className = "h-11 w-11 text-base" }: { name: string; cla
   );
 }
 
+function MessageMenu({
+  anchor,
+  mine,
+  pinned,
+  forwarding,
+  rooms,
+  showBar,
+  onReply,
+  onCopy,
+  onForward,
+  onPin,
+  onEdit,
+  onDelete,
+  onPickRoom,
+  onClose,
+}: {
+  anchor: HTMLElement;
+  mine: boolean;
+  pinned: boolean;
+  forwarding: boolean;
+  rooms: { id: string; label: string }[];
+  showBar: boolean;
+  onReply: () => void;
+  onCopy: () => void;
+  onForward: () => void;
+  onPin: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onPickRoom: (id: string) => void;
+  onClose: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState({ top: 64, left: 12, maxHeight: 280 });
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useLayoutEffect(() => {
+    function placeMenu() {
+      if (!anchor.isConnected) {
+        closeRef.current();
+        return;
+      }
+      const rect = anchor.getBoundingClientRect();
+      const width = 196;
+      const margin = 12;
+      const header = document.querySelector("header");
+      const topLimit = (header ? header.getBoundingClientRect().bottom : 56) + 8;
+      const blockers = [window.innerHeight];
+      document.querySelectorAll("nav.fixed, .fixed.bottom-16").forEach((node) => {
+        const box = node.getBoundingClientRect();
+        if (box.top > 0 && box.top < window.innerHeight) blockers.push(box.top);
+      });
+      const bottomLimit = Math.min(...blockers) - 8;
+      const available = Math.max(120, bottomLimit - topLimit);
+      const height = Math.min(panel.current?.scrollHeight || 240, available);
+      let left = rect.left;
+      if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin;
+      if (left < margin) left = margin;
+      let top = rect.bottom + 6;
+      if (top + height > bottomLimit) {
+        const above = rect.top - height - 6;
+        top = above >= topLimit ? above : topLimit;
+      }
+      setPlace({ top, left, maxHeight: available });
+    }
+    placeMenu();
+  }, [anchor, forwarding, mine, rooms.length, showBar]);
+
+  useEffect(() => {
+    let ready = false;
+    const arm = window.setTimeout(() => {
+      ready = true;
+    }, 0);
+    function onPointer(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (panel.current?.contains(target) || anchor.contains(target)) return;
+      closeRef.current();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") closeRef.current();
+    }
+    function onScroll(event: Event) {
+      if (!ready) return;
+      if (event.target instanceof Node && panel.current?.contains(event.target)) return;
+      closeRef.current();
+    }
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.clearTimeout(arm);
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [anchor]);
+
+  const row = "flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-[#ead4c8] hover:bg-[#241812]";
+
+  return createPortal(
+    <div
+      ref={panel}
+      onMouseDown={(event) => event.stopPropagation()}
+      style={{ top: place.top, left: place.left, maxHeight: place.maxHeight }}
+      className="fixed z-50 w-[196px] overflow-y-auto rounded-xl border border-[#d7b5a0]/25 bg-[#171311] py-1 shadow-2xl"
+    >
+      {forwarding ? (
+        <>
+          <p className="px-3 py-2 text-xs uppercase tracking-[0.14em] text-[#9d7666]">Forward to</p>
+          {rooms.length === 0 ? (
+            <p className="px-3 py-2.5 text-sm text-[#c9a993]">No other room yet.</p>
+          ) : (
+            rooms.map((room) => (
+              <button key={room.id} type="button" onClick={() => onPickRoom(room.id)} className={row}>
+                {room.label}
+              </button>
+            ))
+          )}
+        </>
+      ) : (
+        <>
+          <button type="button" onClick={onReply} className={row}>
+            <CornerUpLeft size={16} />
+            Reply
+          </button>
+          <button type="button" onClick={onCopy} className={row}>
+            <Copy size={16} />
+            Copy
+          </button>
+          <button type="button" onClick={onForward} className={row}>
+            <Forward size={16} />
+            Forward
+          </button>
+          <button type="button" onClick={onPin} className={row}>
+            <Pin size={16} />
+            {pinned ? "Unpin" : "Pin"}
+          </button>
+          {mine && (
+            <div className="mt-1 border-t border-[#d7b5a0]/15 pt-1">
+              <button type="button" onClick={onEdit} className={row}>
+                <Pencil size={16} />
+                Edit
+              </button>
+              <button type="button" onClick={onDelete} className={`${row} text-[#efb19d]`}>
+                <Trash2 size={16} />
+                Delete
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
 function Chat() {
   const player = usePlayer();
   const showBar = Boolean(player.album && player.album.tracks[player.trackIndex]);
@@ -159,11 +317,28 @@ function Chat() {
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [menuId, setMenuId] = useState("");
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [reply, setReply] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [forwarding, setForwarding] = useState<ChatMessage | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const gone = useRef(new Set<string>());
+
+  function closeMenu() {
+    setMenuId("");
+    setMenuAnchor(null);
+    setForwarding(null);
+  }
+
+  function keepMessages(list: ChatMessage[]) {
+    const seen = new Set<string>();
+    return list.filter((item) => {
+      if (!item._id || seen.has(item._id) || gone.current.has(item._id)) return false;
+      seen.add(item._id);
+      return true;
+    });
+  }
 
   useEffect(() => {
     const stored = localStorage.getItem("user");
@@ -191,7 +366,7 @@ function Chat() {
       void getChatMessages(activeId)
         .then((loaded) => {
           if (cancelled) return;
-          setMessages(loaded);
+          setMessages(keepMessages(loaded));
           const last = loaded.at(-1);
           if (!last) return;
           setRooms((current) =>
@@ -226,6 +401,14 @@ function Chat() {
   }, [activeId, messages.at(-1)?._id]);
 
   useEffect(() => {
+    if (!menuId) return;
+    if (messages.some((message) => message._id === menuId)) return;
+    setMenuId("");
+    setMenuAnchor(null);
+    setForwarding(null);
+  }, [messages, menuId]);
+
+  useEffect(() => {
     const q = query.trim();
     if (!q) {
       setFound({ people: [], rooms: [] });
@@ -253,6 +436,7 @@ function Chat() {
   }, [query]);
 
   const active = rooms.find((room) => room._id === activeId);
+  const openMessage = messages.find((message) => message._id === menuId) || null;
   const needle = query.trim().toLowerCase();
   const visible = needle
     ? rooms.filter((room) => {
@@ -272,6 +456,7 @@ function Chat() {
     setMobileThread(true);
     setAdding(false);
     setError("");
+    closeMenu();
   }
 
   function remember(room: ChatRoom) {
@@ -322,7 +507,7 @@ function Chat() {
         setEditing(null);
       } else {
         const message = await sendChatMessage(activeId, body, reply?._id);
-        setMessages((current) => [...current, message]);
+        setMessages((current) => keepMessages([...current, message]));
         setReply(null);
       }
       setText("");
@@ -333,16 +518,21 @@ function Chat() {
   }
 
   async function copyMessage(message: ChatMessage) {
-    await navigator.clipboard.writeText(message.text);
-    setMenuId("");
+    try {
+      await navigator.clipboard.writeText(message.text);
+      closeMenu();
+    } catch {
+      setError("Could not copy that message");
+    }
   }
 
   async function removeMessage(message: ChatMessage) {
     if (!activeId) return;
     try {
       await deleteChatMessage(activeId, message._id);
+      gone.current.add(message._id);
       setMessages((current) => current.filter((item) => item._id !== message._id));
-      setMenuId("");
+      closeMenu();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Could not delete the message");
     }
@@ -353,7 +543,7 @@ function Chat() {
     try {
       const updated = await pinChatMessage(activeId, message._id);
       setMessages((current) => current.map((item) => (item._id === updated._id ? updated : item)));
-      setMenuId("");
+      closeMenu();
     } catch (pinError) {
       setError(pinError instanceof Error ? pinError.message : "Could not pin the message");
     }
@@ -363,11 +553,10 @@ function Chat() {
     if (!activeId || !forwarding) return;
     try {
       await forwardChatMessage(activeId, forwarding._id, destinationId);
-      setForwarding(null);
-      setMenuId("");
+      closeMenu();
       if (destinationId === activeId) {
         const loaded = await getChatMessages(activeId);
-        setMessages(loaded);
+        setMessages(keepMessages(loaded));
       }
     } catch (forwardError) {
       setError(forwardError instanceof Error ? forwardError.message : "Could not forward the message");
@@ -605,9 +794,15 @@ function Chat() {
                           )}
                           <button
                             type="button"
-                            onClick={() => {
-                              setMenuId((current) => (current === message._id ? "" : message._id));
+                            data-message-id={message._id}
+                            onClick={(event) => {
+                              if (menuId === message._id) {
+                                closeMenu();
+                                return;
+                              }
                               setForwarding(null);
+                              setMenuId(message._id);
+                              setMenuAnchor(event.currentTarget);
                             }}
                             className="mt-0.5 block w-full rounded-md px-1 py-0.5 text-left hover:bg-[#241812]"
                           >
@@ -624,50 +819,6 @@ function Chat() {
                             <span className="whitespace-pre-wrap text-[15px] leading-6 text-[#ead4c8]">{message.text}</span>
                             {message.editedAt && <span className="ml-2 text-[11px] text-[#8b6d5e]">edited</span>}
                           </button>
-                          {menuId === message._id && (
-                            <div className="absolute left-0 z-10 mt-1 flex max-w-full flex-wrap gap-1 rounded-xl border border-[#d7b5a0]/25 bg-[#171311] p-1">
-                              {(
-                                [
-                                  ["Reply", () => { setReply(message); setEditing(null); setMenuId(""); composer.current?.focus(); }],
-                                  ["Copy", () => void copyMessage(message)],
-                                  ["Forward", () => setForwarding(message)],
-                                  [message.pinned ? "Unpin" : "Pin", () => void togglePin(message)],
-                                  ...(name === me
-                                    ? [
-                                        ["Edit", () => { setEditing(message); setReply(null); setText(message.text); setMenuId(""); composer.current?.focus(); }] as const,
-                                        ["Delete", () => void removeMessage(message)] as const,
-                                      ]
-                                    : []),
-                                ] as const
-                              ).map(([label, action]) => (
-                                <button
-                                  key={label}
-                                  type="button"
-                                  onClick={() => action()}
-                                  className="rounded-full px-3 py-1 text-xs text-[#ead4c8] hover:bg-[#70402d]"
-                                >
-                                  {label}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                          {forwarding?._id === message._id && (
-                            <ul className="absolute left-0 z-10 mt-12 max-h-40 w-56 overflow-y-auto rounded-xl border border-[#d7b5a0]/25 bg-[#171311] py-1">
-                              {rooms
-                                .filter((room) => room._id !== activeId)
-                                .map((room) => (
-                                  <li key={room._id}>
-                                    <button
-                                      type="button"
-                                      onClick={() => void forwardTo(room._id)}
-                                      className="block w-full px-3 py-2 text-left text-sm text-[#ead4c8] hover:bg-[#241812]"
-                                    >
-                                      {roomLabel(room, me)}
-                                    </button>
-                                  </li>
-                                ))}
-                            </ul>
-                          )}
                         </div>
                       </li>
                     );
@@ -731,6 +882,38 @@ function Chat() {
           </div>
         )}
       </section>
+
+      {openMessage && menuAnchor && (
+        <MessageMenu
+          anchor={menuAnchor}
+          mine={(openMessage.author?.username || "Archivist") === me}
+          pinned={Boolean(openMessage.pinned)}
+          forwarding={forwarding?._id === openMessage._id}
+          rooms={rooms
+            .filter((room) => room._id !== activeId)
+            .map((room) => ({ id: room._id, label: roomLabel(room, me) }))}
+          showBar={showBar}
+          onReply={() => {
+            setReply(openMessage);
+            setEditing(null);
+            closeMenu();
+            composer.current?.focus();
+          }}
+          onCopy={() => void copyMessage(openMessage)}
+          onForward={() => setForwarding(openMessage)}
+          onPin={() => void togglePin(openMessage)}
+          onEdit={() => {
+            setEditing(openMessage);
+            setReply(null);
+            setText(openMessage.text);
+            closeMenu();
+            composer.current?.focus();
+          }}
+          onDelete={() => void removeMessage(openMessage)}
+          onPickRoom={(id) => void forwardTo(id)}
+          onClose={closeMenu}
+        />
+      )}
 
       {composing && (
         <div className="absolute inset-0 z-20 flex items-end justify-center bg-[#0c0908]/75 p-3 sm:items-center">

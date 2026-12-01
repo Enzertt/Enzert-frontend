@@ -31,7 +31,13 @@ function authHeaders(extra?: HeadersInit): HeadersInit {
 }
 
 async function readJson<T>(res: Response): Promise<T> {
-  const data = await res.json();
+  const text = await res.text();
+  let data: T & { message?: string };
+  try {
+    data = text ? JSON.parse(text) : ({} as T & { message?: string });
+  } catch {
+    throw new Error("The server sent a page instead of a response");
+  }
   if (!res.ok) {
     throw new Error(data.message || "Request failed");
   }
